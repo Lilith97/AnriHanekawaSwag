@@ -1,0 +1,32 @@
+{
+  "id": "saint-shields-strumenti",
+  "name": "Saint Shields — Strumenti",
+  "short_name": "Saint Shields",
+  "description": "Generatori di locandine e post del circuito Beyblade X Saint Shields, più i file Excel della lega.",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#5D3888",
+  "theme_color": "#5D3888",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

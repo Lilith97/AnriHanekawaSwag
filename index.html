@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Saint Shields — Strumenti</title>
+<meta name="description" content="Generatori di locandine e post del circuito Beyblade X Saint Shields, più i file Excel della lega.">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon-32.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#5D3888">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Saint Shields">
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<style>
+  /* Layout: logo + header band, then a single-column stack of linked tool cards grouped by kind */
+  :root{
+    --bg:#F5F2FB; --surface:#FFFFFF; --fg:#1A1625; --muted:#6B6478;
+    --border:#E4DCF2; --accent:#5D3888; --accent-ink:#FFFFFF; --gold:#C9A200;
+    --cta:#5D3888; --cta-ink:#FFFFFF;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#121018; --surface:#1C1826; --fg:#F1EEF7; --muted:#9C93AB;
+      --border:#332C45; --accent:#8A68BE; --accent-ink:#121018; --gold:#FFDE00; --cta:#B79CE0; --cta-ink:#121018;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#121018; --surface:#1C1826; --fg:#F1EEF7; --muted:#9C93AB;
+    --border:#332C45; --accent:#8A68BE; --accent-ink:#121018; --gold:#FFDE00; --cta:#B79CE0; --cta-ink:#121018;
+    color-scheme: dark;
+  }
+
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--fg);
+    font-family:"Inter",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    padding-left:max(16px, env(safe-area-inset-left,0px));
+    padding-right:max(16px, env(safe-area-inset-right,0px));
+  }
+  .wrap{max-width:640px;margin:0 auto;padding-block:36px 48px;}
+
+  header{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;margin-bottom:34px;}
+  .logo{width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid var(--border);}
+  h1{
+    font-family:"Oswald",-apple-system,Arial,sans-serif;
+    font-weight:600; font-size:28px; letter-spacing:0.02em; text-transform:uppercase;
+    margin:0; text-wrap:balance;
+  }
+  header p{margin:0; color:var(--muted); font-size:14.5px; max-width:42ch; line-height:1.5;}
+
+  .group-label{
+    font-family:"Oswald",-apple-system,Arial,sans-serif;
+    font-size:12.5px; font-weight:600; letter-spacing:0.12em; text-transform:uppercase;
+    color:var(--accent); margin:28px 0 10px; padding-left:2px;
+  }
+  .group-label:first-of-type{margin-top:0;}
+
+  .stack{display:flex; flex-direction:column; gap:10px;}
+
+  a.card{
+    display:flex; align-items:center; gap:14px;
+    background:var(--surface); border:1px solid var(--border); border-radius:10px;
+    padding:16px 16px; text-decoration:none; color:inherit;
+    transition:border-color .15s ease, transform .15s ease;
+  }
+  a.card:hover{border-color:var(--accent);}
+  a.card:active{transform:scale(0.99);}
+  a.card:focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+
+  .card-body{flex:1; min-width:0;}
+  .card-title{
+    font-family:"Oswald",-apple-system,Arial,sans-serif;
+    font-weight:600; font-size:17px; letter-spacing:0.01em; margin:0 0 3px;
+  }
+  .card-desc{font-size:13.5px; color:var(--muted); line-height:1.4; margin:0;}
+
+  .arrow{
+    flex-shrink:0; width:28px; height:28px; border-radius:50%;
+    background:var(--bg); border:1px solid var(--border);
+    display:flex; align-items:center; justify-content:center;
+    color:var(--accent); font-size:15px;
+  }
+
+  .arrow.dl{background:var(--accent); border-color:var(--accent); color:var(--accent-ink); font-weight:700;}
+
+  /* invito a installare: compare solo quando Chrome dice che l'app e' installabile */
+  .install{
+    display:flex; align-items:center; gap:14px; flex-wrap:wrap; justify-content:center;
+    margin-top:6px; padding:14px 16px; max-width:100%;
+    background:var(--surface); border:1px solid var(--accent); border-radius:10px; text-align:left;
+  }
+  .install p{margin:0; flex:1 1 200px; min-width:0; font-size:14px; line-height:1.4; color:var(--fg); max-width:none;}
+  .install button{
+    font:inherit; font-weight:600; font-size:15px; min-height:44px; padding:10px 22px; margin:0;
+    background:var(--cta); color:var(--cta-ink); border:0; border-radius:8px; cursor:pointer;
+  }
+  .install button:focus-visible{outline:2px solid var(--fg); outline-offset:2px;}
+
+  .card-desc.msg{color:var(--fg); font-weight:500;}   /* esito dello scarico, scritto dentro la card toccata */
+  .card[aria-busy="true"]{cursor:progress;}
+
+  footer{margin-top:36px; text-align:center; color:var(--muted); font-size:12.5px;}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- i caratteri si caricano senza bloccare la pagina (se manca la rete restano quelli del telefono) -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Inter:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Inter:wght@400;500;600&display=swap"></noscript>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img class="logo" src="logo-320.jpg" alt="Saint Shields">
+    <h1>Saint Shields — Strumenti</h1>
+    <p>Generatori di locandine e post del circuito, più i file Excel della lega, in un posto solo.</p>
+    <div class="install" id="installBar" hidden>
+      <p><strong>Installa l'app</strong> sul telefono: si apre a schermo intero, con la sua icona.</p>
+      <button type="button" id="installBtn">Installa</button>
+    </div>
+  </header>
+
+  <div class="group-label">Locandine tappe</div>
+  <div class="stack">
+    <a class="card" href="https://claude.ai/artifact/Tx2DdeQrp8i6m3e7ZwBVbM" target="_blank" rel="noopener">
+      <div class="card-body">
+        <p class="card-title">Locandina tappa</p>
+        <p class="card-desc">Titolo "Tappa di Lega N° / Season", data e orario modificabili.</p>
+      </div>
+      <div class="arrow">→</div>
+    </a>
+    <a class="card" href="https://claude.ai/artifact/RB7nEbFTcqkNBYLkVR9DX1" target="_blank" rel="noopener">
+      <div class="card-body">
+        <p class="card-title">Locandina gioco libero</p>
+        <p class="card-desc">Con il box "+ torneo tappa di lega al raggiungimento di 8 o più giocatori".</p>
+      </div>
+      <div class="arrow">→</div>
+    </a>
+    <a class="card" href="https://claude.ai/artifact/KQG25EcLFTnMvGe2cz5xEZ" target="_blank" rel="noopener">
+      <div class="card-body">
+        <p class="card-title">Locandina gioco libero (senza box)</p>
+        <p class="card-desc">Stessa locandina, senza il riquadro torneo/tappa di lega.</p>
+      </div>
+      <div class="arrow">→</div>
+    </a>
+  </div>
+
+  <div class="group-label">Calendario</div>
+  <div class="stack">
+    <a class="card" href="https://claude.ai/artifact/9tQM4eKMRENXLAJruPvNoN" target="_blank" rel="noopener">
+      <div class="card-body">
+        <p class="card-title">Locandina appuntamenti del mese</p>
+        <p class="card-desc">Tutti gli appuntamenti del mese in una locandina: date, titoli e orari modificabili.</p>
+      </div>
+      <div class="arrow">→</div>
+    </a>
+  </div>
+
+  <div class="group-label">Tornei</div>
+  <div class="stack">
+    <a class="card" href="https://claude.ai/artifact/EL9R699qhXAeUCcTeKBvxb" target="_blank" rel="noopener">
+      <div class="card-body">
+        <p class="card-title">Locandina torneo standard 3on3</p>
+        <p class="card-desc">Formato 3on3, data, orario e quota di iscrizione modificabili.</p>
+      </div>
+      <div class="arrow">→</div>
+    </a>
+    <a class="card" href="https://claude.ai/artifact/H6ay1BKeGVtZpMRjTj5G55" target="_blank" rel="noopener">
+      <div class="card-body">
+        <p class="card-title">Locandina premi</p>
+        <p class="card-desc">1°, 2°, 3°, 4° posto e Swiss King, con la foto di ogni premio.</p>
+      </div>
+      <div class="arrow">→</div>
+    </a>
+    <a class="card" href="https://claude.ai/artifact/CS5SSEf3mc8nujZx5H5HBT" target="_blank" rel="noopener">
+      <div class="card-body">
+        <p class="card-title">Classifica lega</p>
+        <p class="card-desc">Carica il file Excel della lega e scarica la classifica pronta da postare.</p>
+      </div>
+      <div class="arrow">→</div>
+    </a>
+  </div>
+
+  <div class="group-label">Excel della lega</div>
+  <div class="stack">
+    <a class="card" href="lega-beyblade-x.xlsx" download="Lega Beyblade X.xlsx" type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+      <div class="card-body">
+        <p class="card-title">Lega completa (4 classifiche)</p>
+        <p class="card-desc" aria-live="polite">Le 4 classifiche a confronto, i 10 fogli tappa e il regolamento in un solo file.</p>
+      </div>
+      <div class="arrow dl" aria-hidden="true">↓</div>
+    </a>
+    <a class="card" href="classifica-generale.xlsx" download="Lega Beyblade X - Classifica Generale.xlsx" type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+      <div class="card-body">
+        <p class="card-title">Classifica Generale</p>
+        <p class="card-desc" aria-live="polite">Punteggio completo: vittorie, punti match in svizzero e Top Cut, bonus Top Cut e piazzamento.</p>
+      </div>
+      <div class="arrow dl" aria-hidden="true">↓</div>
+    </a>
+    <a class="card" href="senza-top-cut.xlsx" download="Lega Beyblade X - Senza Top Cut.xlsx" type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+      <div class="card-body">
+        <p class="card-title">Senza Top Cut</p>
+        <p class="card-desc" aria-live="polite">Come la Generale, ma senza i punti match segnati nei Top Cut.</p>
+      </div>
+      <div class="arrow dl" aria-hidden="true">↓</div>
+    </a>
+    <a class="card" href="senza-punti-match.xlsx" download="Lega Beyblade X - Senza Punti Match.xlsx" type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+      <div class="card-body">
+        <p class="card-title">Senza Punti Match</p>
+        <p class="card-desc" aria-live="polite">Niente punti match: contano vittorie, sconfitte, bonus Top Cut e piazzamento.</p>
+      </div>
+      <div class="arrow dl" aria-hidden="true">↓</div>
+    </a>
+    <a class="card" href="essenziale.xlsx" download="Lega Beyblade X - Essenziale.xlsx" type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+      <div class="card-body">
+        <p class="card-title">Essenziale</p>
+        <p class="card-desc" aria-live="polite">Solo vittorie e sconfitte nei turni svizzeri e bonus piazzamento finale.</p>
+      </div>
+      <div class="arrow dl" aria-hidden="true">↓</div>
+    </a>
+  </div>
+
+  <div class="group-label">Reclutamento</div>
+  <div class="stack">
+    <a class="card" href="https://claude.ai/artifact/8rQyUAqZER4G7eRn39wkf2" target="_blank" rel="noopener">
+      <div class="card-body">
+        <p class="card-title">Locandina reclutamento</p>
+        <p class="card-desc">QR per club, community WhatsApp e Instagram, più sede.</p>
+      </div>
+      <div class="arrow">→</div>
+    </a>
+  </div>
+
+  <div class="group-label">Post Instagram</div>
+  <div class="stack">
+    <a class="card" href="https://claude.ai/artifact/BjHqkfUJqiQj6znyDUbybB" target="_blank" rel="noopener">
+      <div class="card-body">
+        <p class="card-title">Post finalista</p>
+        <p class="card-desc">Foto giocatore, 3 bey con combo e posizionamento finale.</p>
+      </div>
+      <div class="arrow">→</div>
+    </a>
+  </div>
+
+  <footer>Gli strumenti si aprono su Claude: se richiesto, accedi con il tuo account.</footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+// funzionamento offline
+if('serviceWorker' in navigator){
+  window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+}
+// Excel: il normale <a download> salta il service worker, quindi senza rete non scaricherebbe nulla.
+// Qui il file si legge con fetch (passa dal service worker: rete se c'e', altrimenti la copia salvata) e poi si salva.
+(function(){
+  if(!(window.fetch && window.URL && URL.createObjectURL && window.Blob)) return;   // browser vecchio: resta il collegamento normale
+  function say(card, msg){
+    var d = card.querySelector('.card-desc');
+    if(!d) return;
+    if(card._orig === undefined) card._orig = d.textContent;
+    clearTimeout(card._t);
+    d.textContent = msg || card._orig;
+    d.classList.toggle('msg', !!msg);
+    if(msg) card._t = setTimeout(function(){ say(card, ''); }, 6500);
+  }
+  var busy = false;
+  document.querySelectorAll('a.card[download]').forEach(function(card){
+    card.addEventListener('click', function(ev){
+      ev.preventDefault();
+      if(busy) return;
+      busy = true;
+      card.setAttribute('aria-busy', 'true');
+      var name = card.getAttribute('download');
+      fetch(card.href)
+        .then(function(r){ if(!r.ok) throw new Error('http ' + r.status); return r.blob(); })
+        .then(function(blob){
+          var url = URL.createObjectURL(blob), a = document.createElement('a');
+          a.href = url; a.download = name; a.style.display = 'none';
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
+        })
+        .catch(function(){ say(card, 'Non riesco a scaricare il file: controlla la connessione e riprova.'); })
+        .then(function(){ busy = false; card.removeAttribute('aria-busy'); });
+    });
+  });
+})();
+// pulsante «Installa»: compare solo se Chrome propone l'installazione e l'app non e' gia' aperta come app
+var bar = document.getElementById('installBar'), btn = document.getElementById('installBtn'), deferred = null;
+var asApp = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+if(bar && btn && !asApp){
+  window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); deferred = e; bar.hidden = false; });
+  btn.addEventListener('click', function(){
+    if(!deferred) return;
+    var ev = deferred; deferred = null; bar.hidden = true;
+    try{ ev.prompt(); }catch(err){}
+  });
+  window.addEventListener('appinstalled', function(){ deferred = null; bar.hidden = true; });
+}
+})();
+</script>
+</body>
+</html>
