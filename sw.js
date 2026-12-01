@@ -1,6 +1,6 @@
 // Saint Shields — Strumenti: funzionamento offline.
 // Se aggiungi o togli file dal sito, aggiorna l'elenco FILES e aumenta VERSION.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = 'saint-shields-' + VERSION;
 const FILES = [
   "./",
@@ -12,6 +12,15 @@ const FILES = [
   "apple-touch-icon.png",
   "favicon-32.png",
   "logo-320.jpg",
+  "locandina-tappa.html",
+  "locandina-gioco-libero.html",
+  "locandina-gioco-libero-senza-box.html",
+  "locandina-appuntamenti-mese.html",
+  "locandina-torneo-3on3.html",
+  "locandina-premi.html",
+  "classifica-lega.html",
+  "locandina-reclutamento.html",
+  "post-finalista-beyblade.html",
   "lega-beyblade-x.xlsx",
   "classifica-generale.xlsx",
   "senza-top-cut.xlsx",
@@ -38,13 +47,14 @@ self.addEventListener('activate', e => {
   })());
 });
 
-const isPage = u => u.pathname.endsWith('/') || u.pathname.endsWith('.html');
+// l'hub si apre da indirizzi diversi (/, /?source=pwa, /index.html): tutti usano la stessa copia salvata
+const isHub = u => u.pathname.endsWith('/') || u.pathname.endsWith('/index.html');
 
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
-  // font di Google, link verso Claude ecc.: se ne occupa il browser
+  // i caratteri di Google e tutto cio' che e' fuori dal sito: se ne occupa il browser
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
-  e.respondWith(answer(e, req, req.mode === 'navigate' && isPage(url) ? 'index.html' : req));
+  e.respondWith(answer(e, req, req.mode === 'navigate' && isHub(url) ? 'index.html' : req));
 });
 
 // Prima la rete (cosi' gli aggiornamenti si vedono subito); se manca o e' lenta, la copia salvata.
