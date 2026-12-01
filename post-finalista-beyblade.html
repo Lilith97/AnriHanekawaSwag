@@ -14,9 +14,9 @@
 <style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <style>.ss-bar{background:#5D3888;padding:0 max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px))}.ss-bar a{display:inline-flex;align-items:center;min-height:44px;padding-right:12px;color:#fff;text-decoration:none;font:600 15px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}.ss-bar a:focus-visible{outline:2px solid #FFDE00;outline-offset:-2px}</style>
 <script>
-// Questa pagina gira come sito, non dentro il visualizzatore di Claude: lo scarico dei file lo fa il browser.
-// Lo strumento lo chiede con claude.use('downloads'); qui la richiesta diventa un normale download.
-window.claude = {
+// Questa pagina gira come sito: lo scarico dei file lo fa il browser.
+// Lo strumento lo chiede con ssApp.use('downloads'); qui la richiesta diventa un normale download.
+window.ssApp = {
   use: function(name){
     if(name !== 'downloads') return Promise.resolve(null);
     return Promise.resolve({
@@ -421,9 +421,9 @@ document.getElementById('downloadBtn').addEventListener('click', ()=>{
   const filename = (state.name? state.name.trim().replace(/\s+/g,'_') : 'finalista') + '_beyblade.png';
   cv.toBlob(async (blob)=>{
     let done = false;
-    if(window.claude && window.claude.use){
+    if(window.ssApp && window.ssApp.use){
       try{
-        const downloads = await window.claude.use('downloads');
+        const downloads = await window.ssApp.use('downloads');
         if(downloads){
           await downloads.save({filename, data: blob});
           done = true;
