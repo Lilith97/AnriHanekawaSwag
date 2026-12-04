@@ -65,8 +65,10 @@ window.ssApp = {
   .field{margin-bottom:14px;}
   label.txt{display:block;font-size:13px;color:var(--muted);margin-bottom:6px;}
   .hint{margin:6px 0 0;font-size:12px;color:var(--muted);line-height:1.4;}
-  input[type=text],input[type=date],textarea{width:100%;min-height:46px;background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:11px 12px;color:var(--text);font-size:16px;font-family:inherit;}
-  input[type=date]::-webkit-date-and-time-value{text-align:left;}
+  input[type=text],input[type=date],input[type=time],input[type=number],textarea{width:100%;min-height:46px;background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:11px 12px;color:var(--text);font-size:16px;font-family:inherit;}
+  input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .row2 > div{min-width:0;}
   textarea{resize:vertical;min-height:84px;line-height:1.4;}
   input:focus,textarea:focus{outline:none;border-color:var(--focus);}
 
@@ -114,7 +116,7 @@ window.ssApp = {
 <div class="wrap">
   <header>
     <h1>Locandina appuntamenti del mese</h1>
-    <p>Imposta data, titolo e orario di ogni appuntamento, poi scarica la locandina pronta da postare.</p>
+    <p>Scegli data, orario e titolo di ogni appuntamento, poi scarica la locandina pronta da postare.</p>
     <button type="button" class="btn jump" id="jumpBtn">Vai all'anteprima ↓</button>
   </header>
   <div class="grid">
@@ -123,11 +125,11 @@ window.ssApp = {
         <legend>Titolo e mese</legend>
         <div class="field">
           <label class="txt" for="titleText">Titolo</label>
-          <input type="text" id="titleText" maxlength="30" autocomplete="off">
+          <input type="text" id="titleText" maxlength="100" autocomplete="off">
         </div>
         <div class="field">
           <label class="txt" for="monthText">Mese</label>
-          <input type="text" id="monthText" maxlength="30" autocomplete="off" placeholder="Automatico dalle date">
+          <input type="text" id="monthText" maxlength="100" autocomplete="off" placeholder="Automatico dalle date">
           <p class="hint">Si aggiorna da solo in base alle date. Scrivi qui per cambiarlo; svuota per tornare all'automatico.</p>
         </div>
       </fieldset>
@@ -190,16 +192,19 @@ const GG   = ['DOM','LUN','MAR','MER','GIO','VEN','SAB'];
 const MESI = ['GENNAIO','FEBBRAIO','MARZO','APRILE','MAGGIO','GIUGNO','LUGLIO','AGOSTO','SETTEMBRE','OTTOBRE','NOVEMBRE','DICEMBRE'];
 
 let nextId = 1;
+const DAY = 86400000;
+// serate di default: i prossimi quattro giovedì
+const T0 = (() => { const t = todayUTC(); return t + ((4 - new Date(t).getUTCDay() + 7) % 7) * DAY; })();
 const state = {
   title: 'APPUNTAMENTI',
   month: '',            // vuoto = automatico (ricavato dalle date)
   note:  'Per info scrivimi un commento al post o in privato',
   sede:  'Istituto Pio Negrone — Corso Milano 4\n27029 Vigevano (PV)',
   items: [
-    { id: nextId++, date: '2026-11-05', title: 'Torneo standard 3on3', details: '21:00 — 01:00 · Quota 5€', hl: false },
-    { id: nextId++, date: '2026-11-12', title: 'Gioco libero',         details: '21:00 — 01:00',            hl: false },
-    { id: nextId++, date: '2026-11-19', title: 'Tappa di Lega',        details: '21:00 — 01:00 · Quota 3€', hl: true  },
-    { id: nextId++, date: '2026-11-26', title: 'Gioco libero',         details: '21:00 — 01:00',            hl: false }
+    { id: nextId++, date: toISO(T0),            title: 'Torneo standard 3on3', from: '21:00', to: '01:00', quota: '5', hl: false },
+    { id: nextId++, date: toISO(T0 + 7 * DAY),  title: 'Gioco libero',         from: '21:00', to: '01:00', quota: '',  hl: false },
+    { id: nextId++, date: toISO(T0 + 14 * DAY), title: 'Tappa di Lega',        from: '21:00', to: '01:00', quota: '3', hl: true  },
+    { id: nextId++, date: toISO(T0 + 21 * DAY), title: 'Gioco libero',         from: '21:00', to: '01:00', quota: '',  hl: false }
   ]
 };
 
@@ -251,6 +256,87 @@ function sortedItems(){
     .map(x => x.it);
 }
 
+// va a capo per parole (e spezza le parole troppo lunghe)
+function wrapWords(text, maxW){
+  const words = text.split(/\s+/).filter(Boolean);
+  const lines = [];
+  let cur = '';
+  words.forEach(w => {
+    const t = cur ? cur + ' ' + w : w;
+    if(g.measureText(t).width <= maxW){ cur = t; return; }
+    if(cur){ lines.push(cur); cur = ''; }
+    if(g.measureText(w).width <= maxW){ cur = w; return; }
+    let part = '';
+    Array.from(w).forEach(ch => {
+      if(part && g.measureText(part + ch).width > maxW){ lines.push(part); part = ch; }
+      else part += ch;
+    });
+    cur = part;
+  });
+  if(cur) lines.push(cur);
+  return lines;
+}
+// blocco di testo su 1..maxLines righe: prima una riga leggermente piu' piccola, poi il corpo piu' grande
+// con cui sta in maxLines, infine corpo minimo con i puntini sull'ultima riga.
+function fitBlock(text, weight, size, min, maxW, maxLines, lhk){
+  const paras = String(text || '').split(/\r?\n/).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  if(!paras.length) return null;
+  const k = lhk || 1.2;
+  const F = s => weight + ' ' + s + 'px ' + FONT;
+  const done = (s, lines) => ({ font: F(s), size: s, lines: lines, lh: Math.round(s * k) });
+  const wrapAll = () => paras.reduce((acc, p) => acc.concat(wrapWords(p, maxW)), []);
+  const single = paras.length === 1 && maxLines > 1;
+  if(single){
+    const oneMin = Math.max(min, Math.round(size * 0.8));
+    for(let s = size; s >= oneMin; s -= 2){
+      g.font = F(s);
+      if(g.measureText(paras[0]).width <= maxW) return done(s, [paras[0]]);
+    }
+  }
+  for(let s = single ? Math.min(size, Math.round(size * 0.92)) : size; s >= min; s -= 2){
+    g.font = F(s);
+    const lines = wrapAll();
+    if(lines.length <= maxLines) return done(s, lines);
+  }
+  g.font = F(min);
+  let lines = wrapAll();
+  if(lines.length > maxLines){
+    const head = lines.slice(0, maxLines - 1);
+    const tail = lines.slice(maxLines - 1).join(' ');
+    lines = head.concat(clipText(tail, maxW));
+  }
+  return done(min, lines);
+}
+function drawBlock(b, x, y, color){
+  g.font = b.font; g.fillStyle = color;
+  b.lines.forEach((ln, i) => g.fillText(ln, x, y + i * b.lh));
+}
+
+/* ---------- orario e quota degli appuntamenti ---------- */
+// "21:00" e "01:00" -> "21:00 — 01:00"
+function fmtTime(a, b){
+  const ok = t => /^\d{2}:\d{2}$/.test(t || '');
+  if(ok(a) && ok(b)) return a + ' — ' + b;
+  if(ok(a)) return 'ORE ' + a;
+  if(ok(b)) return 'FINO ALLE ' + b;
+  return '';
+}
+// "5" -> "5€", "2.5" -> "2,5€"
+function fmtPrice(v){
+  v = String(v == null ? '' : v).trim();
+  if(!v) return '';
+  return /^\d+([.,]\d{1,2})?$/.test(v) ? v.replace('.', ',') + '€' : '';
+}
+// riga dei dettagli sotto il titolo: orario e quota scelti con i selettori
+function detailsText(it){
+  const parts = [];
+  const t = fmtTime(it.from, it.to);
+  if(t) parts.push(t);
+  const q = fmtPrice(it.quota);
+  if(q) parts.push('Quota ' + q);
+  return parts.join(' · ');
+}
+
 /* ---------- disegno ---------- */
 const logoImg = new Image();
 let logoReady = false;
@@ -281,8 +367,49 @@ function textLine(text, weight, size, min, color, x, y, maxW){
 }
 
 const CARD_X = 60, CARD_W = W - 120, CARD_H = 120, GAP = 18, DATE_W = 176;
+const CARD_TX = CARD_X + DATE_W + 34;                   // dove comincia il testo nella scheda
+const CARD_TW = CARD_X + CARD_W - 34 - CARD_TX;         // larghezza disponibile per il testo
 
-function drawCard(it, x, y, w, h, showMonth){
+// titolo della scheda: 1 riga (da 40 a 24, come sempre); se non basta 2 righe (da 30 a 24), poi 3 righe (da 26 a 20)
+function cardTitle(t, hasDet){
+  const tiers = [[1, hasDet ? 40 : 42, 24], [2, 30, 24], [3, 26, 20]];
+  for(let k = 0; k < tiers.length; k++){
+    const n = tiers[k][0], top = tiers[k][1], min = tiers[k][2];
+    for(let s = top; s >= min; s -= 2){
+      g.font = `800 ${s}px ${FONT}`;
+      const lines = wrapWords(t, CARD_TW);
+      if(lines.length <= n) return { size: s, lines: lines };
+    }
+  }
+  g.font = `800 20px ${FONT}`;
+  const lines = wrapWords(t, CARD_TW);
+  return { size: 20, lines: lines.slice(0, 2).concat(clipText(lines.slice(2).join(' '), CARD_TW)) };
+}
+
+// misure della scheda: l'altezza cresce quando il titolo va su piu' righe
+function cardGeom(it){
+  const t = (it.title || '').trim().toUpperCase();
+  const d = detailsText(it);
+  const tl = t ? cardTitle(t, !!d) : null;
+  const gm = { tl: tl, d: d, h: CARD_H, tb: 0, db: 0, lh: 0, dsize: 27 };
+  if(tl && tl.lines.length === 1){            // una riga: come prima
+    gm.tb = d ? 56 : 76;
+    gm.db = 96;
+  } else if(tl){
+    gm.lh = Math.round(tl.size * 1.16);
+    gm.tb = 24 + Math.round(tl.size * 0.78);
+    const last = gm.tb + (tl.lines.length - 1) * gm.lh;
+    gm.dsize = 26;
+    if(d){ gm.db = last + 40; gm.h = Math.max(CARD_H, gm.db + 24); }
+    else gm.h = Math.max(CARD_H, last + 32);
+  } else if(d){
+    gm.db = 74; gm.dsize = 29;
+  }
+  return gm;
+}
+
+function drawCard(it, x, y, w, gm, showMonth){
+  const h = gm.h;
   const hl = !!it.hl;
   // riquadro nello stesso stile degli altri strumenti: viola con bordo giallo
   g.fillStyle = PURPLE;
@@ -297,7 +424,8 @@ function drawCard(it, x, y, w, h, showMonth){
   // filetto tra data e testo
   g.fillStyle = YELLOW;
   g.fillRect(x + DATE_W - 1.5, y, 3, h);
-  // data: giorno della settimana bianco, numero giallo
+  // data: giorno della settimana bianco, numero giallo (centrati in altezza)
+  const oy = Math.round((h - CARD_H) / 2);
   const p = parseISO(it.date);
   const cx = x + DATE_W / 2;
   g.textAlign = 'center';
@@ -305,31 +433,25 @@ function drawCard(it, x, y, w, h, showMonth){
     g.fillStyle = WHITE;
     g.font = `800 25px ${FONT}`;
     // se gli appuntamenti sono in mesi diversi, accanto al giorno compare anche il mese (es. GIO DIC)
-    g.fillText(showMonth ? GG[p.wd] + ' ' + MESI[p.mo].slice(0, 3) : GG[p.wd], cx, y + 38);
+    g.fillText(showMonth ? GG[p.wd] + ' ' + MESI[p.mo].slice(0, 3) : GG[p.wd], cx, y + oy + 38);
     g.fillStyle = YELLOW;
     g.font = `800 66px ${FONT}`;
-    g.fillText(String(p.d), cx, y + 102);
+    g.fillText(String(p.d), cx, y + oy + 102);
   } else {
     g.fillStyle = YELLOW;
     g.font = `800 66px ${FONT}`;
-    g.fillText('?', cx, y + 84);
+    g.fillText('?', cx, y + oy + 84);
   }
   // testi: titolo bianco e dettagli gialli (in evidenza: al contrario)
   g.textAlign = 'left';
-  const tx = x + DATE_W + 34;
-  const maxW = x + w - 34 - tx;
-  const t = (it.title || '').trim().toUpperCase();
-  const d = (it.details || '').trim();
   const tColor = hl ? YELLOW : WHITE;
   const dColor = hl ? WHITE : YELLOW;
-  if(t && d){
-    textLine(t, 800, 40, 24, tColor, tx, y + 56, maxW);
-    textLine(d, 600, 27, 17, dColor, tx, y + 96, maxW);
-  } else if(t){
-    textLine(t, 800, 42, 24, tColor, tx, y + 76, maxW);
-  } else if(d){
-    textLine(d, 600, 29, 17, dColor, tx, y + 74, maxW);
+  if(gm.tl){
+    g.font = `800 ${gm.tl.size}px ${FONT}`;
+    g.fillStyle = tColor;
+    gm.tl.lines.forEach((ln, k) => g.fillText(ln, CARD_TX, y + gm.tb + k * gm.lh));
   }
+  if(gm.d) textLine(gm.d, 600, gm.dsize, 17, dColor, CARD_TX, y + gm.db, CARD_TW);
   g.textAlign = 'center';
 }
 
@@ -350,23 +472,23 @@ function drawPoster(){
   g.beginPath(); g.arc(lcx, lcy, lr, 0, Math.PI * 2);
   g.lineWidth = 4; g.strokeStyle = 'rgba(245,245,247,0.85)'; g.stroke();
 
-  // titolo, mese, filetto
+  // titolo, mese, filetto (il testo lungo va a capo da solo)
   let y = lcy + lr;
   const title = state.title.trim().toUpperCase();
   const mese = monthText();
-  if(title){
-    y += 100;
-    g.fillStyle = YELLOW;
-    fitFont(title, 800, 72, 36, W - 80);
-    g.fillText(clipText(title, W - 80), W / 2, y);
+  const tb = fitBlock(title, 800, 72, 34, W - 80, 3, 1.14);
+  const mb = fitBlock(mese, 800, 46, 26, W - 80, 2, 1.18);
+  if(tb){
+    y += tb.size >= 72 ? 100 : 30 + Math.round(tb.size * 0.95);
+    drawBlock(tb, W / 2, y, YELLOW);
+    y += (tb.lines.length - 1) * tb.lh;
   }
-  if(mese){
-    y += title ? 66 : 96;
-    g.fillStyle = WHITE;
-    fitFont(mese, 800, 46, 26, W - 80);
-    g.fillText(clipText(mese, W - 80), W / 2, y);
+  if(mb){
+    y += tb ? 66 : 96;
+    drawBlock(mb, W / 2, y, WHITE);
+    y += (mb.lines.length - 1) * mb.lh;
   }
-  if(title || mese){
+  if(tb || mb){
     y += 30;
     g.fillStyle = YELLOW;
     g.fillRect(W / 2 - 70, y, 140, 6);
@@ -380,8 +502,9 @@ function drawPoster(){
   list.forEach(it => { const p = parseISO(it.date); if(p) monthsUsed.add(p.y * 12 + p.mo); });
   const multi = monthsUsed.size > 1;
   list.forEach((it, i) => {
-    drawCard(it, CARD_X, y, CARD_W, CARD_H, multi);
-    y += CARD_H + (i < list.length - 1 ? GAP : 0);
+    const gm = cardGeom(it);
+    drawCard(it, CARD_X, y, CARD_W, gm, multi);
+    y += gm.h + (i < list.length - 1 ? GAP : 0);
   });
   let last = y;                       // ultima cosa disegnata (fondo delle schede o riga di testo)
 
@@ -442,8 +565,8 @@ function updateSummary(it, det){
   det.querySelector('.dbadge i').textContent = p ? String(p.d) : '?';
   const t = (it.title || '').trim();
   det.querySelector('.st').textContent = t ? t.toUpperCase() : 'Senza titolo';
-  const d = (it.details || '').trim();
-  det.querySelector('.sd').textContent = d || 'Nessun dettaglio';
+  const d = detailsText(it);
+  det.querySelector('.sd').textContent = d || 'Nessun orario';
   det.classList.toggle('hl', !!it.hl);
 }
 
@@ -467,25 +590,37 @@ function addItemRow(it, open){
     '</summary>' +
     '<div class="item-body">' +
       '<div class="field"><label class="txt" for="d' + id + '">Data</label><input type="date" id="d' + id + '"></div>' +
-      '<div class="field"><label class="txt" for="t' + id + '">Titolo</label><input type="text" id="t' + id + '" maxlength="40" autocomplete="off" placeholder="es. Gioco libero"></div>' +
-      '<div class="field"><label class="txt" for="s' + id + '">Dettagli (orario, quota…)</label><input type="text" id="s' + id + '" maxlength="64" autocomplete="off" placeholder="es. 21:00 — 01:00"></div>' +
+      '<div class="field"><label class="txt" for="t' + id + '">Titolo</label><input type="text" id="t' + id + '" maxlength="100" autocomplete="off" placeholder="es. Gioco libero"></div>' +
+      '<div class="field row2">' +
+        '<div><label class="txt" for="a' + id + '">Dalle</label><input type="time" id="a' + id + '"></div>' +
+        '<div><label class="txt" for="b' + id + '">Alle</label><input type="time" id="b' + id + '"></div>' +
+      '</div>' +
+      '<div class="field"><label class="txt" for="q' + id + '">Quota in € (facoltativa)</label><input type="number" id="q' + id + '" min="0" max="999" step="0.5" inputmode="decimal" placeholder="es. 5"></div>' +
       '<label class="check"><input type="checkbox" id="h' + id + '"><span>Metti in evidenza (scheda gialla)</span></label>' +
       '<button type="button" class="btn danger">Rimuovi appuntamento</button>' +
     '</div>';
   const fDate = det.querySelector('#d' + id);
   const fTitle = det.querySelector('#t' + id);
-  const fDet = det.querySelector('#s' + id);
+  const fFrom = det.querySelector('#a' + id);
+  const fTo = det.querySelector('#b' + id);
+  const fQuota = det.querySelector('#q' + id);
   const fHl = det.querySelector('#h' + id);
   fDate.value = it.date;
   fTitle.value = it.title;
-  fDet.value = it.details;
+  fFrom.value = it.from;
+  fTo.value = it.to;
+  fQuota.value = it.quota;
   fHl.checked = !!it.hl;
 
   const onDate = () => { it.date = fDate.value; updateSummary(it, det); syncMonthField(); requestRender(); };
   fDate.addEventListener('input', onDate);
   fDate.addEventListener('change', onDate);
   fTitle.addEventListener('input', () => { it.title = fTitle.value; updateSummary(it, det); requestRender(); });
-  fDet.addEventListener('input', () => { it.details = fDet.value; updateSummary(it, det); requestRender(); });
+  ['input', 'change'].forEach(ev => {
+    fFrom.addEventListener(ev, () => { it.from = fFrom.value; updateSummary(it, det); requestRender(); });
+    fTo.addEventListener(ev, () => { it.to = fTo.value; updateSummary(it, det); requestRender(); });
+    fQuota.addEventListener(ev, () => { it.quota = fQuota.value; updateSummary(it, det); requestRender(); });
+  });
   fHl.addEventListener('change', () => { it.hl = fHl.checked; updateSummary(it, det); requestRender(); });
   det.querySelector('.btn.danger').addEventListener('click', () => {
     state.items = state.items.filter(x => x !== it);
@@ -505,7 +640,7 @@ $('addBtn').addEventListener('click', () => {
   let latest = null;
   state.items.forEach(it => { const p = parseISO(it.date); if(p && (latest === null || p.t > latest)) latest = p.t; });
   const base = latest === null ? todayUTC() : latest + 7 * 86400000;     // una settimana dopo l'ultimo
-  const it = { id: nextId++, date: toISO(base), title: 'Gioco libero', details: '21:00 — 01:00', hl: false };
+  const it = { id: nextId++, date: toISO(base), title: 'Gioco libero', from: '21:00', to: '01:00', quota: '', hl: false };
   state.items.push(it);
   const det = addItemRow(it, true);
   updateAddBtn();

@@ -68,8 +68,11 @@ window.ssApp = {
   .hint{margin:6px 0 0;font-size:12px;color:var(--muted);line-height:1.4;}
   .hint.top{margin:0 0 12px;}
   .hint.err{color:var(--danger);}
-  input[type=text],textarea,select{width:100%;min-height:46px;background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:11px 12px;color:var(--text);font-size:16px;font-family:inherit;}
+  input[type=text],input[type=date],input[type=time],textarea,select{width:100%;min-height:46px;background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:11px 12px;color:var(--text);font-size:16px;font-family:inherit;}
   textarea{resize:none;overflow:hidden;line-height:1.4;}
+  input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .row2 > div{min-width:0;}
   input:focus,textarea:focus,select:focus{outline:none;border-color:var(--focus);}
 
   button{font-family:inherit;cursor:pointer;touch-action:manipulation;}
@@ -136,6 +139,25 @@ window.ssApp = {
       </fieldset>
 
       <fieldset>
+        <legend>Data e orario (facoltativi)</legend>
+        <div class="field">
+          <label class="txt" for="dataInput">Data</label>
+          <input type="date" id="dataInput">
+          <p class="hint">Se la scegli compare sotto il titolo. Svuota la data per toglierla.</p>
+        </div>
+        <div class="field row2">
+          <div>
+            <label class="txt" for="oraDa">Dalle</label>
+            <input type="time" id="oraDa">
+          </div>
+          <div>
+            <label class="txt" for="oraA">Alle</label>
+            <input type="time" id="oraA">
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
         <legend>Premi</legend>
         <p class="hint top">Scrivi il titolo di ogni premio. Tocca il quadratino per aggiungere la foto e la freccia per premio, dettaglio e altre opzioni. Massimo 8.</p>
         <div class="items" id="items"></div>
@@ -187,12 +209,45 @@ const WHITE  = '#F5F5F7';
 const FONT   = '-apple-system, Arial, sans-serif';
 
 // limiti di caratteri delle caselle di testo (il testo lungo va a capo da solo sulla locandina)
-const LIM = { title: 120, label: 100, name: 160, detail: 240, note: 240, sede: 300 };
+const LIM = { title: 100, label: 100, name: 160, detail: 240, note: 240, sede: 300 };
+
+/* ---------- data e ora: si scelgono con i selettori ---------- */
+const GIORNI = ['DOMENICA','LUNEDÌ','MARTEDÌ','MERCOLEDÌ','GIOVEDÌ','VENERDÌ','SABATO'];
+const MESI = ['GENNAIO','FEBBRAIO','MARZO','APRILE','MAGGIO','GIUGNO','LUGLIO','AGOSTO','SETTEMBRE','OTTOBRE','NOVEMBRE','DICEMBRE'];
+function pad2(n){ return (n < 10 ? '0' : '') + n; }
+// primo giovedì da oggi in poi (la serata abituale)
+function nextThursday(){
+  const d = new Date();
+  d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() + (4 - d.getDay() + 7) % 7);
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+// "2026-10-08" -> "GIOVEDÌ 8 OTTOBRE" (vuoto se la data non è valida)
+function fmtDate(iso){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+  if(!m) return '';
+  const d = new Date(+m[1], +m[2] - 1, +m[3], 12);
+  if(d.getFullYear() !== +m[1] || d.getMonth() !== +m[2] - 1 || d.getDate() !== +m[3]) return '';
+  return GIORNI[d.getDay()] + ' ' + d.getDate() + ' ' + MESI[d.getMonth()];
+}
+// "21:00" e "01:00" -> "21:00 — 01:00"
+function fmtTime(a, b){
+  const ok = t => /^\d{2}:\d{2}$/.test(t || '');
+  if(ok(a) && ok(b)) return a + ' — ' + b;
+  if(ok(a)) return 'ORE ' + a;
+  if(ok(b)) return 'FINO ALLE ' + b;
+  return '';
+}
+// riga data e ora sotto il titolo, es. "GIOVEDÌ 10 DICEMBRE · 21:00 — 01:00"
+function dtLine(){
+  return [fmtDate(state.date), fmtTime(state.da, state.a)].filter(Boolean).join(' · ');
+}
 
 let nextId = 1;
 const mk = (label, hl) => ({ id: nextId++, label: label, name: '', detail: '', photo: null, fit: 'cover', hl: !!hl });
 const state = {
   title: 'PREMI IN PALIO',
+  date: '', da: '', a: '',           // data e orario facoltativi
   note:  '',
   sede:  'Istituto Pio Negrone — Corso Milano 4\n27029 Vigevano (PV)',
   items: [ mk('1° POSTO', true), mk('2° POSTO'), mk('3° POSTO'), mk('4° POSTO'), mk('SWISS KING') ]
@@ -301,7 +356,7 @@ function cardText(it, sp, maxW){
 
 function computeLayout(){
   g.textBaseline = 'alphabetic';
-  const L = { title: null, rule: 0, rows: [], note: null, sedeHead: 0, sede: null, end: 0 };
+  const L = { title: null, rule: 0, dt: null, rows: [], note: null, sedeHead: 0, sede: null, end: 0 };
   let y = LOGO_CY + LOGO_R;                         // fondo del logo
   const tb = fitBlock(state.title.toUpperCase(), 800, 72, 34, W - 80, 3, 1.14);
   if(tb){
@@ -309,6 +364,12 @@ function computeLayout(){
     L.title = { b: tb, y: y };
     y += (tb.lines.length - 1) * tb.lh;             // ultima riga
     y += 36; L.rule = y; y += 6;                    // filetto sotto il titolo
+  }
+  const dtb = fitBlock(dtLine(), 800, 40, 24, W - 80, 2, 1.2);
+  if(dtb){                                          // data e orario (facoltativi) sotto il titolo
+    y += (tb ? 24 : 30) + Math.round(dtb.size * 0.85);
+    L.dt = { b: dtb, y: y };
+    y += (dtb.lines.length - 1) * dtb.lh;
   }
   y += 48;
 
@@ -446,6 +507,7 @@ function draw(L){
 
   if(L.title) drawBlock(L.title.b, W / 2, L.title.y, YELLOW);
   if(L.rule){ g.fillStyle = YELLOW; g.fillRect(W / 2 - 70, L.rule, 140, 6); }
+  if(L.dt) drawBlock(L.dt.b, W / 2, L.dt.y, WHITE);
 
   g.textAlign = 'center';
   L.rows.forEach(row => row.cards.forEach(cd => drawPrizeCard(cd, row)));
@@ -685,6 +747,12 @@ $('addBtn').addEventListener('click', () => {
 $('titleText').addEventListener('input', e => { state.title = e.target.value; grow(e.target); requestRender(); });
 $('noteText').addEventListener('input', e => { state.note = e.target.value; grow(e.target); requestRender(); });
 $('sedeText').addEventListener('input', e => { state.sede = e.target.value; grow(e.target); requestRender(); });
+[['dataInput', 'date'], ['oraDa', 'da'], ['oraA', 'a']].forEach(p => {
+  const el = $(p[0]);
+  const f = () => { state[p[1]] = el.value; requestRender(); };
+  el.addEventListener('input', f);
+  el.addEventListener('change', f);
+});
 $('jumpBtn').addEventListener('click', () => {
   try{ $('anteprima').scrollIntoView({ behavior: 'smooth', block: 'start' }); }catch(e){ $('anteprima').scrollIntoView(); }
 });

@@ -69,8 +69,11 @@ window.ssApp = {
   .hint.top{margin:0 0 12px;}
   .hint.err{color:var(--danger);}
   .hint.ok{color:var(--text);}
-  input[type=text],input[type=number],textarea,select{width:100%;min-height:46px;background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:11px 12px;color:var(--text);font-size:16px;font-family:inherit;}
+  input[type=text],input[type=number],input[type=date],input[type=time],textarea,select{width:100%;min-height:46px;background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:11px 12px;color:var(--text);font-size:16px;font-family:inherit;}
   textarea{resize:none;overflow:hidden;line-height:1.4;}
+  input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .row2 > div{min-width:0;}
   input:focus,textarea:focus,select:focus{outline:none;border-color:var(--focus);}
 
   button{font-family:inherit;cursor:pointer;touch-action:manipulation;}
@@ -141,8 +144,31 @@ window.ssApp = {
           </div>
           <div class="field">
             <label class="txt" for="subText">Sottotitolo</label>
-            <textarea id="subText" rows="2" placeholder="es. Aggiornata al 16 novembre"></textarea>
-            <p class="hint">Si compila da solo con la data di oggi e le tappe giocate; puoi riscriverlo. Svuota per toglierlo.</p>
+            <textarea id="subText" rows="2" placeholder="es. Dopo 3 tappe su 10"></textarea>
+            <p class="hint">Si compila da solo con le tappe giocate; puoi riscriverlo. Svuota per toglierlo. La data di aggiornamento si sceglie qui sotto.</p>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Date e orari</legend>
+          <div class="field">
+            <label class="txt" for="updDate">Aggiornata al</label>
+            <input type="date" id="updDate">
+            <p class="hint">Di solito è oggi. Svuota la data per non mostrarla.</p>
+          </div>
+          <div class="field">
+            <label class="txt" for="nextDate">Prossima tappa (facoltativa)</label>
+            <input type="date" id="nextDate">
+          </div>
+          <div class="field row2">
+            <div>
+              <label class="txt" for="nextDa">Dalle</label>
+              <input type="time" id="nextDa">
+            </div>
+            <div>
+              <label class="txt" for="nextA">Alle</label>
+              <input type="time" id="nextA">
+            </div>
           </div>
         </fieldset>
 
@@ -159,7 +185,7 @@ window.ssApp = {
           <legend>In fondo</legend>
           <div class="field">
             <label class="txt" for="noteText">Nota</label>
-            <textarea id="noteText" rows="2" placeholder="es. Prossima tappa sabato 22 novembre"></textarea>
+            <textarea id="noteText" rows="2" placeholder="es. Per info scrivimi in privato"></textarea>
             <p class="hint">Si compila da solo con la regola dei migliori risultati; puoi riscriverla. Svuota per non mostrarla.</p>
           </div>
           <div class="field">
@@ -202,7 +228,7 @@ const WHITE  = '#F5F5F7';
 const FONT   = '-apple-system, Arial, sans-serif';
 
 // limiti di caratteri delle caselle di testo (il testo lungo va a capo da solo sulla locandina)
-const LIM = { title: 120, sub: 160, note: 240, sede: 300 };
+const LIM = { title: 100, sub: 100, note: 240, sede: 300 };
 
 /* ---------- esempio mostrato prima di caricare il file ---------- */
 function mkPlayers(rows){
@@ -214,8 +240,46 @@ const EXAMPLE = {
   tappe: 10, played: 0, best: 7
 };
 
+/* ---------- data e ora: si scelgono con i selettori ---------- */
+const GIORNI = ['DOMENICA','LUNEDÌ','MARTEDÌ','MERCOLEDÌ','GIOVEDÌ','VENERDÌ','SABATO'];
+const MESI = ['GENNAIO','FEBBRAIO','MARZO','APRILE','MAGGIO','GIUGNO','LUGLIO','AGOSTO','SETTEMBRE','OTTOBRE','NOVEMBRE','DICEMBRE'];
+function pad2(n){ return (n < 10 ? '0' : '') + n; }
+// primo giovedì da oggi in poi (la serata abituale)
+function nextThursday(){
+  const d = new Date();
+  d.setHours(12, 0, 0, 0);
+  d.setDate(d.getDate() + (4 - d.getDay() + 7) % 7);
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+// "2026-10-08" -> "GIOVEDÌ 8 OTTOBRE" (vuoto se la data non è valida)
+function fmtDate(iso){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+  if(!m) return '';
+  const d = new Date(+m[1], +m[2] - 1, +m[3], 12);
+  if(d.getFullYear() !== +m[1] || d.getMonth() !== +m[2] - 1 || d.getDate() !== +m[3]) return '';
+  return GIORNI[d.getDay()] + ' ' + d.getDate() + ' ' + MESI[d.getMonth()];
+}
+// "21:00" e "01:00" -> "21:00 — 01:00"
+function fmtTime(a, b){
+  const ok = t => /^\d{2}:\d{2}$/.test(t || '');
+  if(ok(a) && ok(b)) return a + ' — ' + b;
+  if(ok(a)) return 'ORE ' + a;
+  if(ok(b)) return 'FINO ALLE ' + b;
+  return '';
+}
+function todayISO(){
+  const d = new Date();
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+// "2026-12-10" -> "10 dicembre"
+function fmtDay(iso){
+  const f = fmtDate(iso);
+  return f ? f.replace(/^\S+\s/, '').toLowerCase() : '';
+}
+
 const S = {
   loaded: false, file: '',
+  upd: todayISO(), next: '', nextDa: '', nextA: '',      // date e orari scelti con i selettori
   cands: [{ name: 'Esempio', st: EXAMPLE }], cur: 0,
   title: 'CLASSIFICA LEGA',
   sub:   'Anteprima di esempio',
@@ -566,7 +630,7 @@ function computeLayout(list){
     L.title = { b: tb, y: y };
     y += (tb.lines.length - 1) * tb.lh;
   }
-  const sb = fitBlock(S.sub, 600, 30, 20, W - 120, 2, 1.25);
+  const sb = fitBlock(subLine(), 600, 30, 20, W - 120, 2, 1.25);
   if(sb){
     y += (tb ? 18 : 30) + Math.round(sb.size * 0.95);
     L.sub = { b: sb, y: y };
@@ -602,7 +666,7 @@ function computeLayout(list){
   y = y0 + per * sp.rowH + (per - 1) * sp.gap;
   let last = y;
 
-  const note = fitBlock(S.note, 600, 26, 17, W - 120, 3, 1.25);
+  const note = fitBlock(noteBlock(), 600, 26, 17, W - 120, 3, 1.25);
   if(note){
     y += 64;
     L.note = { b: note, y: y };
@@ -744,13 +808,28 @@ function say(msg, kind){
 }
 
 function autoSub(st){
-  let when = '';
-  try{ when = new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }); }catch(e){}
-  const parts = [];
-  if(when) parts.push('Aggiornata al ' + when);
-  if(st.tappe) parts.push(st.played ? 'dopo ' + st.played + (st.played === 1 ? ' tappa' : ' tappe') + ' su ' + st.tappe : 'stagione appena iniziata');
-  const s = parts.join(' · ');
+  if(!st.tappe) return '';
+  const s = st.played ? 'dopo ' + st.played + (st.played === 1 ? ' tappa' : ' tappe') + ' su ' + st.tappe : 'stagione appena iniziata';
   return s.charAt(0).toUpperCase() + s.slice(1);
+}
+// sottotitolo sulla locandina: "Aggiornata al 4 dicembre · Dopo 3 tappe su 10"
+function subLine(){
+  const parts = [];
+  const d = fmtDay(S.upd);
+  if(d) parts.push('Aggiornata al ' + d);
+  if(S.sub.trim()) parts.push(S.sub.trim());
+  return parts.join(' · ');
+}
+// in fondo: prossima tappa (data e orario scelti con i selettori) e nota
+function noteBlock(){
+  const lines = [];
+  const d = fmtDate(S.next);
+  if(d){
+    const t = fmtTime(S.nextDa, S.nextA);
+    lines.push('Prossima tappa: ' + d.toLowerCase() + (t ? ' · ' + t.toLowerCase() : ''));
+  }
+  if(S.note.trim()) lines.push(S.note.trim());
+  return lines.join('\n');
 }
 function autoNote(st){
   if(!st.best) return '';
@@ -847,6 +926,12 @@ $('titleText').addEventListener('input', e => { S.title = e.target.value; grow(e
 $('subText').addEventListener('input', e => { S.sub = e.target.value; S.subEdited = true; grow(e.target); requestRender(); });
 $('noteText').addEventListener('input', e => { S.note = e.target.value; S.noteEdited = true; grow(e.target); requestRender(); });
 $('sedeText').addEventListener('input', e => { S.sede = e.target.value; grow(e.target); requestRender(); });
+[['updDate', 'upd'], ['nextDate', 'next'], ['nextDa', 'nextDa'], ['nextA', 'nextA']].forEach(p => {
+  const el = $(p[0]);
+  const f = () => { S[p[1]] = el.value; requestRender(); };
+  el.addEventListener('input', f);
+  el.addEventListener('change', f);
+});
 $('pasteText').addEventListener('input', e => grow(e.target));
 $('limitNum').addEventListener('input', e => {
   const n = parseInt(e.target.value, 10);
@@ -927,6 +1012,7 @@ $('sedeText').maxLength = LIM.sede;
 $('titleText').value = S.title;
 $('subText').value = S.sub;
 $('noteText').value = S.note;
+$('updDate').value = S.upd;
 $('sedeText').value = S.sede;
 render();
 })();
