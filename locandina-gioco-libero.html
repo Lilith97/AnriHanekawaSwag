@@ -72,10 +72,17 @@ window.ssApp = {
 <div class="wrap">
   <header>
     <h1>Locandina gioco libero</h1>
-    <p>Imposta data e orario, scarica la locandina pronta da postare.</p>
+    <p>Scegli il formato del side event, imposta data e orario, scarica la locandina pronta da postare.</p>
   </header>
   <div class="grid">
     <div class="form-col">
+      <fieldset>
+        <legend>Side event</legend>
+        <div class="field">
+          <label class="txt" for="formatoSel">Formato del side event</label>
+          <select id="formatoSel"></select>
+        </div>
+      </fieldset>
       <fieldset>
         <legend>Data e orario</legend>
         <div class="field">
@@ -159,7 +166,29 @@ function bindField(el, key){
   el.addEventListener('change', f);
 }
 
-const state = { data: dataEl.value, da: daEl.value, a: aEl.value };
+// formati del side event: testo mostrato nel riquadro
+const FORMATI = [
+  { v:'standard', label:'Torneo standard 3on3',     box:'TORNEO STANDARD 3ON3' },
+  { v:'squadre',  label:'Torneo a squadre',         box:'TORNEO A SQUADRE' },
+  { v:'tagteam',  label:'Torneo tag team',          box:'TORNEO TAG TEAM' },
+  { v:'cx',       label:'Torneo solo CX',           box:'TORNEO SOLO CX' },
+  { v:'ux',       label:'Torneo solo UX',           box:'TORNEO SOLO UX' },
+  { v:'bx',       label:'Torneo solo BX',           box:'TORNEO SOLO BX' },
+  { v:'bxuxcx',   label:'Torneo BX, UX, CX',        box:'TORNEO BX · UX · CX' },
+  { v:'stock',    label:'Torneo solo Stock',        box:'TORNEO SOLO STOCK' },
+  { v:'blade',    label:'Torneo Blade a punteggio', box:'TORNEO BLADE A PUNTEGGIO' },
+  { v:'pickban',  label:'Torneo 4 pick ban 1',      box:'TORNEO 4 PICK BAN 1' }
+];
+const formatoEl = document.getElementById('formatoSel');
+FORMATI.forEach(f => {
+  const o = document.createElement('option');
+  o.value = f.v; o.textContent = f.label;
+  formatoEl.appendChild(o);
+});
+function fmtInfo(){ return FORMATI.find(f => f.v === state.formato) || FORMATI[0]; }
+
+const state = { formato: formatoEl.value, data: dataEl.value, da: daEl.value, a: aEl.value };
+bindField(formatoEl, 'formato');
 bindField(dataEl, 'data');
 bindField(daEl, 'da');
 bindField(aEl, 'a');
@@ -235,10 +264,21 @@ function drawPoster(){
   const subMaxW = W-160;
   const subLines = wrapLines(subText, subMaxW, subFont);
   const padX = 28, padY = 18, lineH = 34;
-  let badgeW = 0;
-  subLines.forEach(l=>{ badgeW = Math.max(badgeW, ctx.measureText(l).width); });
-  badgeW += padX*2;
-  const badgeH = padY*2 + subLines.length*lineH;
+  let innerW = 0;
+  subLines.forEach(l=>{ innerW = Math.max(innerW, ctx.measureText(l).width); });
+  // side event: etichetta + formato scelto nel selettore, nello stesso riquadro
+  const seLabel = 'A SEGUIRE SIDE EVENT';
+  const seFmt = fmtInfo().box;
+  const seGap1 = 18, seGap2 = 18, seLabelH = 28, seGap3 = 8, seFmtH = 44;
+  ctx.font = '700 24px ' + FONT;
+  const seLabelW = ctx.measureText(seLabel).width;
+  fit(seFmt, 800, 38, 22, subMaxW);
+  const seFmtFont = ctx.font;
+  const seFmtW = ctx.measureText(seFmt).width;
+  innerW = Math.max(innerW, seLabelW, seFmtW);
+  const badgeW = innerW + padX*2;
+  const topH = padY + subLines.length*lineH;
+  const badgeH = topH + seGap1 + 2 + seGap2 + seLabelH + seGap3 + seFmtH + padY;
   const badgeX = W/2-badgeW/2, badgeY = y;
   ctx.fillStyle = PURPLE;
   ctx.fillRect(badgeX, badgeY, badgeW, badgeH);
@@ -250,6 +290,18 @@ function drawPoster(){
   ctx.textBaseline='alphabetic';
   let sy = badgeY+padY+lineH-10;
   subLines.forEach(l=>{ ctx.fillText(l, W/2, sy); sy += lineH; });
+  // linea di separazione
+  const dy = badgeY + topH + seGap1;
+  ctx.fillStyle = 'rgba(255,222,0,0.45)';
+  ctx.fillRect(badgeX + padX, dy, badgeW - padX*2, 2);
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#E4DCF2';
+  ctx.font = '700 24px ' + FONT;
+  ctx.fillText(seLabel, W/2, dy + 2 + seGap2 + seLabelH/2 + 1);
+  ctx.fillStyle = YELLOW;
+  ctx.font = seFmtFont;
+  ctx.fillText(seFmt, W/2, dy + 2 + seGap2 + seLabelH + seGap3 + seFmtH/2 + 2);
+  ctx.textBaseline = 'alphabetic';
   y = badgeY+badgeH+54;
 
   ctx.fillStyle = YELLOW;

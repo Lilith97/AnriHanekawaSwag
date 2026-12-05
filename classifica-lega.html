@@ -560,11 +560,20 @@ function parseStandings(rows){
     players.push({ name: nm, total: total, tp: tp, pos: 0 });
   }
   const mb = /migliori\s*(\d+)/.exec(head[cols.tot]);
+  // sopra le intestazioni il file indica se e' attiva l'opzione «migliori N solo con almeno M tappe»
+  let rule = null;
+  for(let r = 0; r < hr && !rule; r++){
+    Array.from(rows[r] || []).forEach(c => {
+      const m = /migliori\s*(\d+)\s*solo\s*con\s*almeno\s*(\d+)\s*tappe/i.exec(String(c == null ? '' : c));
+      if(m && !rule) rule = { best: parseInt(m[1], 10), min: parseInt(m[2], 10) };
+    });
+  }
   return {
     players: players,
     tappe: cols.tappe.length,
     played: cols.tappe.filter((c, j) => players.some(p => p.tp[j] != null && p.tp[j] !== 0)).length,
-    best: mb ? parseInt(mb[1], 10) : 0,
+    best: mb ? parseInt(mb[1], 10) : (rule ? rule.best : 0),
+    minTappe: rule ? rule.min : 0,
     valuesMissing: !players.length && named > 0
   };
 }
@@ -833,7 +842,9 @@ function noteBlock(){
 }
 function autoNote(st){
   if(!st.best) return '';
-  return 'Conta la somma dei migliori ' + st.best + ' risultati' + (st.tappe ? ' su ' + st.tappe + ' tappe' : '') + '.';
+  const su = st.tappe ? ' su ' + st.tappe + ' tappe' : '';
+  if(st.minTappe) return 'Conta la somma dei migliori ' + st.best + ' risultati' + su + ' per chi ha giocato almeno ' + st.minTappe + ' tappe; per gli altri contano tutte le tappe giocate.';
+  return 'Conta la somma dei migliori ' + st.best + ' risultati' + su + '.';
 }
 
 // mostra o nasconde le opzioni che hanno senso per la classifica scelta

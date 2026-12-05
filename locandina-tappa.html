@@ -72,7 +72,7 @@ window.ssApp = {
 <div class="wrap">
   <header>
     <h1>Locandina tappa</h1>
-    <p>Scegli tappa e formato, imposta data e orario, scarica la locandina pronta da postare.</p>
+    <p>Scegli tappa e formato del side event, imposta data e orario, scarica la locandina pronta da postare.</p>
   </header>
   <div class="grid">
     <div class="form-col">
@@ -85,9 +85,9 @@ window.ssApp = {
         </div>
       </fieldset>
       <fieldset>
-        <legend>Formato del torneo</legend>
+        <legend>Side event</legend>
         <div class="field">
-          <label class="txt" for="formatoSel">Formato</label>
+          <label class="txt" for="formatoSel">Formato del side event</label>
           <select id="formatoSel"></select>
         </div>
       </fieldset>
@@ -181,7 +181,7 @@ function bindField(el, key){
   el.addEventListener('change', f);
 }
 
-// formati del torneo: testo del riquadro sulla locandina
+// formati del side event: testo mostrato nel riquadro «A SEGUIRE SIDE EVENT»
 const FORMATI = [
   { v:'standard', label:'Torneo standard 3on3',     box:'TORNEO STANDARD 3ON3' },
   { v:'squadre',  label:'Torneo a squadre',         box:'TORNEO A SQUADRE' },
@@ -191,7 +191,8 @@ const FORMATI = [
   { v:'bx',       label:'Torneo solo BX',           box:'TORNEO SOLO BX' },
   { v:'bxuxcx',   label:'Torneo BX, UX, CX',        box:'TORNEO BX · UX · CX' },
   { v:'stock',    label:'Torneo solo Stock',        box:'TORNEO SOLO STOCK' },
-  { v:'blade',    label:'Torneo Blade a punteggio', box:'TORNEO BLADE A PUNTEGGIO' }
+  { v:'blade',    label:'Torneo Blade a punteggio', box:'TORNEO BLADE A PUNTEGGIO' },
+  { v:'pickban',  label:'Torneo 4 pick ban 1',      box:'TORNEO 4 PICK BAN 1' }
 ];
 const formatoEl = document.getElementById('formatoSel');
 FORMATI.forEach(f => {
@@ -301,39 +302,34 @@ function drawPoster(){
     y += 56;
   }
 
-  // riquadro con il formato del torneo
+  // riquadro del side event: etichetta + formato scelto nel selettore
   {
+    const label = 'A SEGUIRE SIDE EVENT';
     const fmt = fmtInfo().box;
-    fit(fmt, 800, 34, 20, W-160-88);
-    const bw = ctx.measureText(fmt).width + 88, bh = 68;
+    const padX = 40, padTop = 24, labelH = 30, gap = 10, fmtH = 48, padBottom = 24;
+    ctx.font = '700 26px ' + FONT;
+    const lw = ctx.measureText(label).width;
+    fit(fmt, 800, 40, 22, W - 160 - padX*2);
+    const fmtFont = ctx.font;
+    const fw = ctx.measureText(fmt).width;
+    const bw = Math.max(lw, fw) + padX*2;
+    const bh = padTop + labelH + gap + fmtH + padBottom;
     const bx = W/2 - bw/2, by = y;
     ctx.fillStyle = PURPLE;
     ctx.fillRect(bx, by, bw, bh);
     ctx.strokeStyle = YELLOW;
     ctx.lineWidth = 3;
     ctx.strokeRect(bx+1.5, by+1.5, bw-3, bh-3);
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#E4DCF2';
+    ctx.font = '700 26px ' + FONT;
+    ctx.fillText(label, W/2, by + padTop + labelH/2 + 1);
     ctx.fillStyle = YELLOW;
-    ctx.textBaseline='middle';
-    ctx.fillText(fmt, W/2, by+bh/2+2);
-    ctx.textBaseline='alphabetic';
-    y = by + bh + 26;
+    ctx.font = fmtFont;
+    ctx.fillText(fmt, W/2, by + padTop + labelH + gap + fmtH/2 + 2);
+    ctx.textBaseline = 'alphabetic';
+    y = by + bh + 60;
   }
-
-  ctx.font = '700 28px -apple-system, Arial, sans-serif';
-  const sideText = 'A SEGUIRE SIDE EVENT';
-  const stw = ctx.measureText(sideText).width;
-  const padX = 32, badgeW = stw+padX*2, badgeH = 58;
-  const badgeX = W/2-badgeW/2, badgeY = y;
-  ctx.fillStyle = PURPLE;
-  ctx.fillRect(badgeX, badgeY, badgeW, badgeH);
-  ctx.strokeStyle = YELLOW;
-  ctx.lineWidth = 3;
-  ctx.strokeRect(badgeX+1.5, badgeY+1.5, badgeW-3, badgeH-3);
-  ctx.fillStyle = YELLOW;
-  ctx.textBaseline='middle';
-  ctx.fillText(sideText, W/2, badgeY+badgeH/2+2);
-  ctx.textBaseline='alphabetic';
-  y = badgeY+badgeH+50;
 
   ctx.fillStyle = YELLOW;
   ctx.font = '800 40px -apple-system, Arial, sans-serif';
