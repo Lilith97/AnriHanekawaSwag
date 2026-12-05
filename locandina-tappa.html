@@ -181,18 +181,18 @@ function bindField(el, key){
   el.addEventListener('change', f);
 }
 
-// formati del side event: testo mostrato nel riquadro «A SEGUIRE SIDE EVENT»
+// formati del side event: la seconda riga del riquadro «A SEGUIRE SIDE EVENT» è «FORMATO» + il nome scelto
 const FORMATI = [
-  { v:'standard', label:'Torneo standard 3on3',     box:'TORNEO STANDARD 3ON3' },
-  { v:'squadre',  label:'Torneo a squadre',         box:'TORNEO A SQUADRE' },
-  { v:'tagteam',  label:'Torneo tag team',          box:'TORNEO TAG TEAM' },
-  { v:'cx',       label:'Torneo solo CX',           box:'TORNEO SOLO CX' },
-  { v:'ux',       label:'Torneo solo UX',           box:'TORNEO SOLO UX' },
-  { v:'bx',       label:'Torneo solo BX',           box:'TORNEO SOLO BX' },
-  { v:'bxuxcx',   label:'Torneo BX, UX, CX',        box:'TORNEO BX · UX · CX' },
-  { v:'stock',    label:'Torneo solo Stock',        box:'TORNEO SOLO STOCK' },
-  { v:'blade',    label:'Torneo Blade a punteggio', box:'TORNEO BLADE A PUNTEGGIO' },
-  { v:'pickban',  label:'Torneo 4 pick ban 1',      box:'TORNEO 4 PICK BAN 1' }
+  { v:'standard', label:'Torneo standard 3on3',     box:'FORMATO 3ON3' },
+  { v:'squadre',  label:'Torneo a squadre',         box:'FORMATO A SQUADRE' },
+  { v:'tagteam',  label:'Torneo tag team',          box:'FORMATO TAG TEAM' },
+  { v:'cx',       label:'Torneo solo CX',           box:'FORMATO SOLO CX' },
+  { v:'ux',       label:'Torneo solo UX',           box:'FORMATO SOLO UX' },
+  { v:'bx',       label:'Torneo solo BX',           box:'FORMATO SOLO BX' },
+  { v:'bxuxcx',   label:'Torneo BX, UX, CX',        box:'FORMATO BX · UX · CX' },
+  { v:'stock',    label:'Torneo solo Stock',        box:'FORMATO SOLO STOCK' },
+  { v:'blade',    label:'Torneo Blade a punteggio', box:'FORMATO BLADE A PUNTEGGIO' },
+  { v:'pickban',  label:'Torneo 4 pick ban 1',      box:'FORMATO 4 PICK BAN 1' }
 ];
 const formatoEl = document.getElementById('formatoSel');
 FORMATI.forEach(f => {
@@ -302,7 +302,7 @@ function drawPoster(){
     y += 56;
   }
 
-  // riquadro del side event: etichetta + formato scelto nel selettore
+  // riquadro del side event: «A SEGUIRE SIDE EVENT» + «FORMATO <nome del formato scelto>»
   {
     const label = 'A SEGUIRE SIDE EVENT';
     const fmt = fmtInfo().box;
