@@ -269,13 +269,13 @@ function drawBlock(b, x, y, color){
 
 /* ---------- misure della locandina ---------- */
 const LOGO_R = 90, LOGO_CY = 130;
-const CONT_X = 60, CONT_W = 960, GAPX = 24, GAPY = 24, DIV = 3;
+const CONT_X = 20, CONT_W = 1040, GAPX = 20, GAPY = 20, DIV = 3;   // schede quasi a tutta larghezza: foto piu' grandi
 // quante schede per riga, in base al numero di premi
 const ROWS = { 1:[1], 2:[2], 3:[3], 4:[2,2], 5:[3,2], 6:[3,3], 7:[3,2,2], 8:[3,3,2] };
 const SPEC = {
   3: { photoH: 0,   lab: 30, labMin: 18, name: 28, nameMin: 18, det: 22, detMin: 15, gap1: 6,  gap2: 8,  padX: 14, padT: 20, padB: 22 },
-  2: { photoH: 330, lab: 36, labMin: 20, name: 32, nameMin: 20, det: 26, detMin: 16, gap1: 8,  gap2: 10, padX: 20, padT: 24, padB: 26 },
-  1: { photoH: 440, lab: 46, labMin: 24, name: 40, nameMin: 24, det: 32, detMin: 18, gap1: 10, gap2: 12, padX: 30, padT: 30, padB: 32 }
+  2: { photoH: 363, lab: 36, labMin: 20, name: 32, nameMin: 20, det: 26, detMin: 16, gap1: 8,  gap2: 10, padX: 20, padT: 24, padB: 26 },
+  1: { photoH: 484, lab: 46, labMin: 24, name: 40, nameMin: 24, det: 32, detMin: 18, gap1: 10, gap2: 12, padX: 30, padT: 30, padB: 32 }
 };
 
 function cardText(it, sp, maxW){

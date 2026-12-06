@@ -481,8 +481,8 @@ function renderBan(){
   if(!items.length) return;
   const n = items.length;
   const cols = n === 1 ? 1 : n === 2 ? 2 : n === 3 ? 3 : n === 4 ? 2 : n <= 6 ? 3 : n === 9 ? 3 : 4;
-  const margin = 60, gap = 28, inner = W - margin * 2, DIV = 3;
-  const cardW = cols === 1 ? 600 : Math.floor((inner - gap * (cols - 1)) / cols);
+  const margin = 20, gap = 20, inner = W - margin * 2, DIV = 3;
+  const cardW = cols === 1 ? 660 : Math.floor((inner - gap * (cols - 1)) / cols);
   // nomi: stesso corpo per tutte le schede, al massimo 2 righe
   const names = items.map(banName);
   const maxW = cardW - 32;
