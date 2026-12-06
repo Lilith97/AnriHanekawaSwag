@@ -279,7 +279,6 @@ function fit(text, weight, size, min, maxW){
 const BAN_TEXT_MAX = 14;      // voci dell'elenco sulla locandina
 const BAN_ITEMS_MAX = 12;     // riquadri dell'immagine con le foto
 const BAN_PHOTO_MAX = 800;    // lato massimo (px) con cui si tiene ogni foto
-const BAN_LILAC = '#E4DCF2';
 const banOnEl = document.getElementById('banOn');
 const banBoxEl = document.getElementById('banBox');
 const banTextEl = document.getElementById('banText');
@@ -347,7 +346,7 @@ function drawBanBox(y){
   ctx.strokeRect(bx + 1.5, by + 1.5, bw - 3, bh - 3);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = BAN_LILAC;
+  ctx.fillStyle = YELLOW;
   ctx.font = '700 26px ' + FONT;
   ctx.fillText(label, W / 2, by + padTop + labelH / 2 + 1);
   const top = by + padTop + labelH + gap;
