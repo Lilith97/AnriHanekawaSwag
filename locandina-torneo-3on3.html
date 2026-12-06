@@ -66,6 +66,32 @@ window.ssApp = {
   canvas{width:100%;height:auto;display:block;background:#000;}
   button{width:100%;margin-top:16px;background:var(--accent2);color:#0B0C10;border:none;border-radius:4px;padding:14px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;}
   button:active{transform:scale(0.98);}
+  /* componenti proibiti */
+  .form-col{min-width:0;}
+  fieldset{min-width:0;}
+  textarea{width:100%;min-width:0;min-height:120px;background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:11px 12px;color:var(--text);font-size:16px;line-height:1.4;font-family:inherit;color-scheme:dark;resize:vertical;}
+  textarea:focus{outline:none;border-color:var(--accent);}
+  .ban-chk{display:flex;align-items:center;gap:12px;min-height:44px;margin:0 0 14px;font-size:14px;cursor:pointer;}
+  .ban-chk input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--accent2);}
+  .ban-sub{display:block;font-size:13px;color:var(--muted);margin-bottom:6px;}
+  .ban-hint{margin:6px 0 0;font-size:12px;color:var(--muted);line-height:1.4;}
+  .ban-hint.err{color:#ff8a8a;}
+  .ban-items{display:flex;flex-direction:column;gap:10px;margin-bottom:12px;}
+  .ban-row{display:grid;grid-template-columns:54px minmax(0,1fr) 44px;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:10px;}
+  .ban-row .ban-hint{grid-column:1 / -1;margin:0;}
+  .ban-row button{margin:0;}
+  .ban-row .ban-thumb{width:54px;height:46px;padding:0;display:block;border:2px solid var(--accent2);border-radius:2px;background:var(--accent);overflow:hidden;}
+  .ban-row .ban-thumb canvas{display:block;width:100%;height:100%;background:transparent;}
+  .ban-row .ban-name{min-width:0;font-size:16px;}
+  .ban-row .ban-del{width:44px;height:46px;padding:0;background:transparent;color:#ff8a8a;border:1px solid #5a3a40;border-radius:4px;font-size:24px;font-weight:400;line-height:1;}
+  .ban-add{background:transparent;color:var(--text);border:1px dashed #5a5c6e;margin-top:0;}
+  .ban-add[disabled]{opacity:.5;cursor:default;}
+  #banPrev{margin-top:18px;}
+  /* schermo grande: la locandina (ora anche più alta) si riduce per stare nella finestra, senza deformarsi */
+  @media(min-width:860px){
+    .preview-col .canvas-frame{border:none;border-radius:0;overflow:visible;}
+    #cv{width:auto;height:auto;max-width:100%;max-height:calc(100vh - 140px);margin:0 auto;outline:1px solid var(--border);outline-offset:-1px;border-radius:6px;}
+  }
 </style>
 </head>
 <body>
@@ -109,6 +135,33 @@ window.ssApp = {
           <p class="hint">Lascia vuoto se l'iscrizione è gratuita: la sezione pagamento sparisce.</p>
         </div>
       </fieldset>
+      <fieldset>
+        <legend>Componenti proibiti</legend>
+        <label class="ban-chk"><input type="checkbox" id="banOn" autocomplete="off"><span>Mostra i componenti proibiti</span></label>
+        <div id="banBox" hidden>
+          <div class="field">
+            <label class="txt" for="banText">Elenco testuale (una voce per riga)</label>
+            <textarea id="banText" rows="5" maxlength="600" autocomplete="off" placeholder="es.&#10;DRAN SWORD 3-60F&#10;WIZARD ROD 5-70DB"></textarea>
+            <p class="ban-hint" id="banTextHint"></p>
+          </div>
+          <div class="field">
+            <span class="ban-sub">Immagine con le foto (a parte, non sulla locandina)</span>
+            <div class="ban-items" id="banItems"></div>
+            <button type="button" class="ban-add" id="banAdd">+ Aggiungi componente</button>
+          </div>
+          <div class="field" id="banFitWrap" hidden>
+            <label class="txt" for="banFit">Foto nel riquadro</label>
+            <select id="banFit" autocomplete="off">
+              <option value="cover">Riempi il riquadro</option>
+              <option value="contain">Mostra la foto intera</option>
+            </select>
+          </div>
+          <div id="banPrev" hidden>
+            <div class="canvas-frame"><canvas id="cvBan" width="1080" height="800"></canvas></div>
+            <button type="button" id="banDownload">Scarica immagine componenti proibiti</button>
+          </div>
+        </div>
+      </fieldset>
     </div>
     <div class="preview-col">
       <div class="canvas-frame"><canvas id="cv" width="1080" height="900"></canvas></div>
@@ -120,7 +173,7 @@ window.ssApp = {
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 const W = cv.width;
-const MAXH = 1100;      // altezza di lavoro: la locandina viene poi ritagliata sull'ultimo testo
+const MAXH = 1600;      // altezza di lavoro: la locandina viene poi ritagliata sull'ultimo testo
 const BOTTOM_PAD = 68;
 
 const PURPLE = '#5D3888';
@@ -186,7 +239,8 @@ FORMATI.forEach(f => {
 function fmtInfo(){ return FORMATI.find(f => f.v === state.formato) || FORMATI[0]; }
 
 const prezzoEl = document.getElementById('prezzoNum');
-const state = { formato: formatoEl.value, data: dataEl.value, da: daEl.value, a: aEl.value, prezzo: prezzoEl.value };
+const state = { formato: formatoEl.value, data: dataEl.value, da: daEl.value, a: aEl.value, prezzo: prezzoEl.value,
+                banOn: false, banText: '', banItems: [], banFit: 'cover' };
 
 formatoEl.addEventListener('change', () => { state.formato = formatoEl.value; render(); });
 bindField(dataEl, 'data');
@@ -217,6 +271,380 @@ function fit(text, weight, size, min, maxW){
     ctx.font = `${weight} ${s}px ${FONT}`;
   }
 }
+
+/* ---------- componenti proibiti ---------- */
+// Compare solo se è spuntata la casella «Mostra i componenti proibiti».
+//  - elenco testuale: un riquadro sulla locandina
+//  - foto: un'immagine a parte, con la sua tela e il suo pulsante di scarico
+const BAN_TEXT_MAX = 14;      // voci dell'elenco sulla locandina
+const BAN_ITEMS_MAX = 12;     // riquadri dell'immagine con le foto
+const BAN_PHOTO_MAX = 800;    // lato massimo (px) con cui si tiene ogni foto
+const BAN_LILAC = '#E4DCF2';
+const banOnEl = document.getElementById('banOn');
+const banBoxEl = document.getElementById('banBox');
+const banTextEl = document.getElementById('banText');
+const banHintEl = document.getElementById('banTextHint');
+const banItemsEl = document.getElementById('banItems');
+const banAddEl = document.getElementById('banAdd');
+const banFitWrapEl = document.getElementById('banFitWrap');
+const banFitEl = document.getElementById('banFit');
+const banPrevEl = document.getElementById('banPrev');
+const cvBan = document.getElementById('cvBan');
+const gb = cvBan.getContext('2d');
+let banSeq = 0;
+
+// seconda riga dell'immagine con le foto: formato del torneo e data
+function banSubtitle(){
+  const d = fmtDate(state.data);
+  return fmtInfo().head + (d ? ' · ' + d : '');
+}
+
+// voci dell'elenco testuale: una per riga, in maiuscolo
+function banList(){
+  if(!state.banOn) return [];
+  return String(state.banText || '').split(/\r?\n/)
+    .map(s => s.replace(/\s+/g, ' ').trim().toUpperCase())
+    .filter(Boolean);
+}
+// componenti dell'immagine: contano quelli con almeno la foto o il nome
+function banUsable(){
+  if(!state.banOn) return [];
+  return state.banItems.filter(it => it.photo || it.name.trim());
+}
+function banName(it){ return it.name.replace(/\s+/g, ' ').trim().toUpperCase(); }
+
+// riquadro sulla locandina: titolo + elenco (1 colonna fino a 4 voci, poi 2 colonne); ritorna il bordo basso
+function drawBanBox(y){
+  const items = banList().slice(0, BAN_TEXT_MAX);
+  if(!items.length) return y;
+  const label = 'COMPONENTI PROIBITI';
+  const two = items.length > 4;
+  const padX = 40, padTop = 24, labelH = 30, gap = 14, padBottom = 26, colGap = 48;
+  const size = two ? 30 : 36, rowH = two ? 42 : 50;
+  const colMax = two ? (W - 120 - padX * 2 - colGap) / 2 : W - 120 - padX * 2;
+  // ogni voce: il corpo si riduce finché sta nella colonna, in ultimo si tronca con «…»
+  const meas = items.map(t => {
+    fit(t, 700, size, 20, colMax);
+    let s = t;
+    if(ctx.measureText(s).width > colMax){
+      while(s.length > 1 && ctx.measureText(s + '…').width > colMax) s = s.slice(0, -1);
+      s = s.trimEnd() + '…';
+    }
+    return { s: s, font: ctx.font, w: ctx.measureText(s).width };
+  });
+  ctx.font = '700 26px ' + FONT;
+  const lw = ctx.measureText(label).width;
+  const colW = Math.max.apply(null, meas.map(m => m.w));
+  const contentW = two ? colW * 2 + colGap : colW;
+  const bw = Math.max(contentW, lw) + padX * 2;
+  const rows = two ? Math.ceil(items.length / 2) : items.length;
+  const bh = padTop + labelH + gap + rows * rowH + padBottom;
+  const bx = W / 2 - bw / 2, by = y;
+  ctx.fillStyle = PURPLE;
+  ctx.fillRect(bx, by, bw, bh);
+  ctx.strokeStyle = YELLOW;
+  ctx.lineWidth = 3;
+  ctx.strokeRect(bx + 1.5, by + 1.5, bw - 3, bh - 3);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = BAN_LILAC;
+  ctx.font = '700 26px ' + FONT;
+  ctx.fillText(label, W / 2, by + padTop + labelH / 2 + 1);
+  const top = by + padTop + labelH + gap;
+  const x0 = W / 2 - contentW / 2;
+  ctx.fillStyle = '#F5F5F7';
+  meas.forEach((m, i) => {
+    const col = two && i >= rows ? 1 : 0;
+    const row = col ? i - rows : i;
+    ctx.font = m.font;
+    ctx.fillText(m.s, two ? x0 + colW / 2 + col * (colW + colGap) : W / 2, top + row * rowH + rowH / 2 + 1);
+  });
+  if(two){
+    ctx.fillStyle = 'rgba(255,222,0,0.45)';
+    ctx.fillRect(W / 2 - 1, top + 4, 2, rows * rowH - 8);
+  }
+  ctx.textBaseline = 'alphabetic';
+  return by + bh;
+}
+
+/* --- immagine con le foto --- */
+// segnale di divieto: cerchio con la barra (segnaposto quando manca la foto)
+function drawNoSign(c, cx, cy, r, color, lw){
+  c.save();
+  c.strokeStyle = color; c.lineWidth = lw; c.lineCap = 'round';
+  c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke();
+  const d = r * Math.SQRT1_2;
+  c.beginPath(); c.moveTo(cx - d, cy - d); c.lineTo(cx + d, cy + d); c.stroke();
+  c.restore();
+}
+// disegna riducendo a metà finché serve: le foto grandi non vengono a scalini (Safari)
+function drawSmooth(c, img, sx, sy, sw, sh, dx, dy, dw, dh){
+  let src = img;
+  while(sw / dw > 2 && sh / dh > 2){
+    const t = document.createElement('canvas');
+    t.width = Math.max(1, Math.round(sw / 2));
+    t.height = Math.max(1, Math.round(sh / 2));
+    t.getContext('2d').drawImage(src, sx, sy, sw, sh, 0, 0, t.width, t.height);
+    src = t; sx = 0; sy = 0; sw = t.width; sh = t.height;
+  }
+  c.drawImage(src, sx, sy, sw, sh, dx, dy, dw, dh);
+}
+function drawBanPhoto(c, it, x, y, w, h){
+  c.save();
+  c.beginPath(); c.rect(x, y, w, h); c.clip();
+  const ph = it.photo;
+  if(!ph){
+    c.fillStyle = 'rgba(245,245,247,0.06)';
+    c.fillRect(x, y, w, h);
+    const r = Math.min(w, h) * 0.26;
+    drawNoSign(c, x + w / 2, y + h / 2, r, YELLOW, Math.max(3, r * 0.14));
+  } else if(state.banFit === 'contain'){
+    const pad = Math.round(Math.min(w, h) * 0.05);
+    const k = Math.min((w - 2 * pad) / ph.width, (h - 2 * pad) / ph.height);
+    const dw = ph.width * k, dh = ph.height * k;
+    drawSmooth(c, ph, 0, 0, ph.width, ph.height, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  } else {
+    const k = Math.max(w / ph.width, h / ph.height);
+    const sw = w / k, sh = h / k;
+    drawSmooth(c, ph, (ph.width - sw) / 2, (ph.height - sh) / 2, sw, sh, x, y, w, h);
+  }
+  c.restore();
+}
+// miniatura nell'elenco: tocca per scegliere la foto
+function drawBanThumb(it){
+  const c = it.thumb;
+  if(!c) return;
+  const t = c.getContext('2d'), w = c.width, h = c.height;
+  t.fillStyle = PURPLE;
+  t.fillRect(0, 0, w, h);
+  if(it.photo){ drawBanPhoto(t, it, 0, 0, w, h); return; }
+  drawNoSign(t, w * 0.46, h / 2, h * 0.27, YELLOW, 4);
+  const bx = w - 21, by = h - 21;
+  t.fillStyle = YELLOW;
+  t.beginPath(); t.arc(bx, by, 15, 0, Math.PI * 2); t.fill();
+  t.strokeStyle = '#0B0C10'; t.lineWidth = 4; t.lineCap = 'round';
+  t.beginPath(); t.moveTo(bx - 7, by); t.lineTo(bx + 7, by); t.moveTo(bx, by - 7); t.lineTo(bx, by + 7); t.stroke();
+}
+// legge la foto scelta e la tiene ridotta in una tela (l'orientamento EXIF lo applica il browser)
+function readBanPhoto(file, done, say){
+  if(file.type && file.type.indexOf('image/') !== 0){ say('Il file scelto non è un\'immagine.', true); return; }
+  say('Carico la foto…', false);
+  const reader = new FileReader();
+  reader.onerror = () => say('Non riesco a leggere la foto. Riprova.', true);
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const w0 = img.naturalWidth, h0 = img.naturalHeight;
+      if(!w0 || !h0){ say('Foto non valida. Prova con un\'altra.', true); return; }
+      const k = Math.min(1, BAN_PHOTO_MAX / Math.max(w0, h0));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w0 * k));
+      c.height = Math.max(1, Math.round(h0 * k));
+      const t = c.getContext('2d');
+      t.imageSmoothingQuality = 'high';
+      drawSmooth(t, img, 0, 0, w0, h0, 0, 0, c.width, c.height);
+      say('', false);
+      done(c);
+    };
+    img.onerror = () => say('Non riesco ad aprire questa foto. Prova con una JPG o PNG.', true);
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+// nome sotto la foto: al massimo 2 righe (si va a capo sugli spazi); null se con questo corpo non ci sta
+function wrapName(t, maxW){
+  if(!t) return [];
+  const words = t.split(' ');
+  let l1 = '', i = 0;
+  while(i < words.length){
+    const test = l1 ? l1 + ' ' + words[i] : words[i];
+    if(l1 && gb.measureText(test).width > maxW) break;
+    l1 = test; i++;
+  }
+  const l2 = words.slice(i).join(' ');
+  if(gb.measureText(l1).width > maxW) return null;
+  if(!l2) return [l1];
+  return gb.measureText(l2).width <= maxW ? [l1, l2] : null;
+}
+function ellipsize(t, maxW){
+  if(gb.measureText(t).width <= maxW) return t;
+  while(t.length > 1 && gb.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+  return t.trimEnd() + '…';
+}
+function fitBan(text, weight, size, min, maxW){
+  fit(text, weight, size, min, maxW);   // misura sulla tela della locandina...
+  gb.font = ctx.font;                   // ...e usa lo stesso carattere qui
+}
+
+function renderBan(){
+  const items = banUsable();
+  banPrevEl.hidden = items.length === 0;
+  if(!items.length) return;
+  const n = items.length;
+  const cols = n === 1 ? 1 : n === 2 ? 2 : n === 3 ? 3 : n === 4 ? 2 : n <= 6 ? 3 : n === 9 ? 3 : 4;
+  const margin = 60, gap = 28, inner = W - margin * 2, DIV = 3;
+  const cardW = cols === 1 ? 600 : Math.floor((inner - gap * (cols - 1)) / cols);
+  // nomi: stesso corpo per tutte le schede, al massimo 2 righe
+  const names = items.map(banName);
+  const maxW = cardW - 32;
+  let size = cols === 1 ? 40 : cols === 2 ? 36 : cols === 3 ? 30 : 24, lines;
+  for(;;){
+    gb.font = '700 ' + size + 'px ' + FONT;
+    lines = names.map(t => wrapName(t, maxW));
+    if(lines.every(Boolean) || size <= 16) break;
+    size -= 2;
+  }
+  lines = lines.map((l, i) => l || [ellipsize(names[i], maxW)]);
+  const lh = Math.round(size * 1.22);
+  const capLines = Math.max.apply(null, lines.map(l => l.length));
+  const capH = capLines ? 12 + capLines * lh + 14 : 0;
+  const cardH = cardW + (capH ? DIV + capH : 0);
+  const rows = Math.ceil(n / cols);
+  const top = 424;
+  const H = Math.round(top + rows * cardH + (rows - 1) * gap + BOTTOM_PAD);
+  if(cvBan.height !== H) cvBan.height = H;
+  gb.fillStyle = PURPLE;
+  gb.fillRect(0, 0, W, H);
+  gb.imageSmoothingEnabled = true;
+  gb.imageSmoothingQuality = 'high';
+  gb.textAlign = 'center';
+  gb.textBaseline = 'alphabetic';
+  // logo, titolo, riga con evento e data
+  const lr = 90, lcx = W / 2, lcy = 40 + lr;
+  if(logoImg.complete && logoImg.naturalWidth){
+    gb.save();
+    gb.beginPath(); gb.arc(lcx, lcy, lr, 0, Math.PI * 2); gb.clip();
+    gb.drawImage(logoImg, lcx - lr, lcy - lr, lr * 2, lr * 2);
+    gb.restore();
+  }
+  gb.beginPath(); gb.arc(lcx, lcy, lr, 0, Math.PI * 2);
+  gb.lineWidth = 4; gb.strokeStyle = 'rgba(245,245,247,0.85)'; gb.stroke();
+  let y = lcy + lr + 100;
+  gb.fillStyle = YELLOW;
+  fitBan('COMPONENTI PROIBITI', 800, 72, 36, W - 80);
+  gb.fillText('COMPONENTI PROIBITI', W / 2, y);
+  y += 58;
+  const sub = banSubtitle();
+  if(sub){
+    gb.fillStyle = '#F5F5F7';
+    fitBan(sub, 700, 32, 18, W - 100);
+    gb.fillText(sub, W / 2, y);
+  }
+  // schede: foto quadrata, filo giallo, nome; l'ultima riga, se incompleta, resta al centro
+  items.forEach((it, i) => {
+    const r = Math.floor(i / cols), col = i % cols;
+    const inRow = r === rows - 1 ? n - r * cols : cols;
+    const x = Math.round((W - (inRow * cardW + (inRow - 1) * gap)) / 2 + col * (cardW + gap));
+    const yy = top + r * (cardH + gap);
+    gb.fillStyle = PURPLE;
+    gb.fillRect(x, yy, cardW, cardH);
+    drawBanPhoto(gb, it, x, yy, cardW, cardW);
+    if(capH){
+      gb.fillStyle = YELLOW;
+      gb.fillRect(x, yy + cardW, cardW, DIV);
+      gb.fillStyle = '#F5F5F7';
+      gb.font = '700 ' + size + 'px ' + FONT;
+      gb.textBaseline = 'middle';
+      const ty = yy + cardW + DIV + (capH - lines[i].length * lh) / 2;
+      lines[i].forEach((ln, k) => gb.fillText(ln, x + cardW / 2, ty + k * lh + lh / 2 + 1));
+      gb.textBaseline = 'alphabetic';
+    }
+    gb.strokeStyle = YELLOW;
+    gb.lineWidth = 3;
+    gb.strokeRect(x + 1.5, yy + 1.5, cardW - 3, cardH - 3);
+  });
+}
+
+/* --- modulo --- */
+function syncBanUi(){
+  banBoxEl.hidden = !state.banOn;
+  banFitWrapEl.hidden = state.banItems.length === 0;
+  const full = state.banItems.length >= BAN_ITEMS_MAX;
+  banAddEl.disabled = full;
+  banAddEl.textContent = full ? 'Massimo ' + BAN_ITEMS_MAX + ' componenti' : '+ Aggiungi componente';
+}
+function syncBanHint(){
+  const n = String(state.banText || '').split(/\r?\n/).filter(s => s.trim()).length;
+  const over = n > BAN_TEXT_MAX;
+  banHintEl.textContent = over
+    ? 'Hai scritto ' + n + ' voci: sulla locandina compaiono solo le prime ' + BAN_TEXT_MAX + '.'
+    : 'Compare in un riquadro sulla locandina. Massimo ' + BAN_TEXT_MAX + ' voci.';
+  banHintEl.classList.toggle('err', over);
+}
+function addBanRow(it){
+  const row = document.createElement('div');
+  row.className = 'ban-row';
+  row.innerHTML =
+    '<button type="button" class="ban-thumb" aria-label="Scegli la foto del componente"><canvas width="108" height="92" aria-hidden="true"></canvas></button>' +
+    '<input type="text" class="ban-name" maxlength="40" autocomplete="off" placeholder="Nome del componente" aria-label="Nome del componente">' +
+    '<button type="button" class="ban-del" aria-label="Rimuovi il componente">×</button>' +
+    '<input type="file" accept="image/*" hidden>' +
+    '<p class="ban-hint" hidden></p>';
+  const thumb = row.querySelector('.ban-thumb');
+  const nameEl = row.querySelector('.ban-name');
+  const del = row.querySelector('.ban-del');
+  const file = row.querySelector('input[type=file]');
+  const msg = row.querySelector('.ban-hint');
+  const say = (m, err) => { msg.textContent = m || ''; msg.hidden = !m; msg.classList.toggle('err', !!err); };
+  it.thumb = thumb.querySelector('canvas');
+  nameEl.value = it.name;
+  nameEl.addEventListener('input', () => { it.name = nameEl.value; renderBan(); });
+  thumb.addEventListener('click', () => file.click());
+  file.addEventListener('change', () => {
+    const f = file.files && file.files[0];
+    if(!f) return;
+    readBanPhoto(f, c => { it.photo = c; drawBanThumb(it); renderBan(); }, say);
+    try{ file.value = ''; }catch(e){}
+  });
+  del.addEventListener('click', () => {
+    state.banItems = state.banItems.filter(x => x !== it);
+    row.remove();
+    syncBanUi();
+    renderBan();
+  });
+  banItemsEl.appendChild(row);
+  drawBanThumb(it);
+  return row;
+}
+
+banOnEl.addEventListener('change', () => { state.banOn = banOnEl.checked; syncBanUi(); render(); });
+banTextEl.addEventListener('input', () => { state.banText = banTextEl.value; syncBanHint(); render(); });
+banFitEl.addEventListener('change', () => { state.banFit = banFitEl.value; state.banItems.forEach(drawBanThumb); renderBan(); });
+banAddEl.addEventListener('click', () => {
+  if(state.banItems.length >= BAN_ITEMS_MAX) return;
+  const it = { id: ++banSeq, name: '', photo: null, thumb: null };
+  state.banItems.push(it);
+  const row = addBanRow(it);
+  syncBanUi();
+  try{ row.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }catch(e){}
+});
+document.getElementById('banDownload').addEventListener('click', () => {
+  renderBan();                                  // l'immagine scaricata è sempre quella aggiornata
+  const filename = 'componenti_proibiti_' + fmtInfo().file + '.png';
+  cvBan.toBlob(async (blob)=>{
+    if(!blob) return;
+    let done = false;
+    if(window.ssApp && window.ssApp.use){
+      try{
+        const downloads = await window.ssApp.use('downloads');
+        if(downloads){ await downloads.save({filename, data: blob}); done = true; }
+      }catch(err){}
+    }
+    if(!done){
+      const link = document.createElement('a');
+      link.download = filename;
+      link.href = URL.createObjectURL(blob);
+      link.click();
+    }
+  }, 'image/png');
+});
+// stato iniziale preso dalla pagina (il browser può ripristinare i campi dopo un ricaricamento)
+state.banOn = banOnEl.checked;
+state.banText = banTextEl.value;
+state.banFit = banFitEl.value;
+syncBanUi();
+syncBanHint();
+
 
 function drawPoster(){
   const price = formatPrice(state.prezzo);
@@ -260,6 +688,7 @@ function drawPoster(){
     y += 56;
   }
 
+  let boxed = false;
   if(F.box){
     // box formato (solo per il torneo standard: gli altri formati sono già nel titolo)
     const fmt = F.box;
@@ -275,10 +704,16 @@ function drawPoster(){
     ctx.textBaseline='middle';
     ctx.fillText(fmt, W/2, by+bh/2+2);
     ctx.textBaseline='alphabetic';
-    y = by + bh + 64;
-  } else if(dateStr || timeStr){
-    y += 36;
+    y = by + bh;
+    boxed = true;
   }
+  // componenti proibiti: riquadro con l'elenco (solo se la casella è spuntata e c'è almeno una voce)
+  if(banList().length){
+    if(boxed) y += 32;
+    y = drawBanBox(y);
+    boxed = true;
+  }
+  y += boxed ? 64 : (dateStr || timeStr ? 36 : 0);
 
   if(price){
     const quota = 'QUOTA: ' + price;
@@ -318,6 +753,7 @@ function render(){
   tmp.getContext('2d').drawImage(cv, 0, 0);
   cv.height = finalH;
   ctx.drawImage(tmp, 0, 0);
+  renderBan();
 }
 
 document.getElementById('downloadBtn').addEventListener('click', ()=>{
