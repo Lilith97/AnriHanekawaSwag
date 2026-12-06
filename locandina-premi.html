@@ -190,7 +190,7 @@ const FONT   = '-apple-system, Arial, sans-serif';
 const LIM = { title: 100, label: 100, name: 160, detail: 240, note: 240, sede: 300 };
 
 let nextId = 1;
-const mk = (label, hl) => ({ id: nextId++, label: label, name: '', detail: '', photo: null, fit: 'cover', hl: !!hl });
+const mk = (label, hl) => ({ id: nextId++, label: label, name: '', detail: '', photo: null, fit: 'contain', hl: !!hl });
 const state = {
   title: 'PREMI IN PALIO',
   note:  '',
@@ -378,6 +378,22 @@ function drawTrophy(c, cx, cy, s, color, lw){
   c.restore();
 }
 
+// foto nel riquadro: di base la si mostra intera (nessun taglio, un po' di margine dalla cornice);
+// «Riempi» la ingrandisce fino a coprire il riquadro e ne taglia i bordi
+function paintPhoto(c, ph, fit, x, y, w, h, pad){
+  if(fit === 'cover' || fit === 'top'){
+    const k = Math.max(w / ph.width, h / ph.height);
+    const sw = w / k, sh = h / k;
+    const sx = (ph.width - sw) / 2;
+    const sy = fit === 'top' ? 0 : (ph.height - sh) / 2;
+    c.drawImage(ph, sx, sy, sw, sh, x, y, w, h);
+    return;
+  }
+  const k = Math.min((w - 2 * pad) / ph.width, (h - 2 * pad) / ph.height);
+  const dw = ph.width * k, dh = ph.height * k;
+  c.drawImage(ph, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+}
+
 function drawPhotoSlot(it, x, y, w, h){
   g.save();
   g.beginPath(); g.rect(x, y, w, h); g.clip();
@@ -387,17 +403,8 @@ function drawPhotoSlot(it, x, y, w, h){
     g.fillRect(x, y, w, h);
     const s = Math.min(w, h) * 0.52;
     drawTrophy(g, x + w / 2, y + h / 2, s, YELLOW, Math.max(3, s * 0.045));
-  } else if(it.fit === 'contain'){
-    const pad = 14;
-    const k = Math.min((w - 2 * pad) / ph.width, (h - 2 * pad) / ph.height);
-    const dw = ph.width * k, dh = ph.height * k;
-    g.drawImage(ph, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
   } else {
-    const k = Math.max(w / ph.width, h / ph.height);
-    const sw = w / k, sh = h / k;
-    const sx = (ph.width - sw) / 2;
-    const sy = it.fit === 'top' ? 0 : (ph.height - sh) / 2;
-    g.drawImage(ph, sx, sy, sw, sh, x, y, w, h);
+    paintPhoto(g, ph, it.fit, x, y, w, h, Math.max(8, Math.round(Math.min(w, h) * 0.03)));
   }
   g.restore();
 }
@@ -510,10 +517,8 @@ function drawThumb(it, c){
   t.fillRect(0, 0, w, h);
   const ph = it.photo;
   if(ph){
-    const k = Math.max(w / ph.width, h / ph.height);
-    const sw = w / k, sh = h / k;
     t.imageSmoothingQuality = 'high';
-    t.drawImage(ph, (ph.width - sw) / 2, (ph.height - sh) / 2, sw, sh, 0, 0, w, h);
+    paintPhoto(t, ph, it.fit, 0, 0, w, h, 4);
   } else {
     drawTrophy(t, w * 0.46, h / 2 + 2, h * 0.52, YELLOW, 4);
     // "+" = tocca per aggiungere la foto
@@ -607,11 +612,11 @@ function addItemRow(it){
         '</div></div>' +
       '<div class="field"><label class="txt" for="f' + id + '">Foto nel riquadro</label>' +
         '<select id="f' + id + '">' +
-          '<option value="cover">Riempi il riquadro</option>' +
-          '<option value="top">Riempi, tieni la parte alta</option>' +
-          '<option value="contain">Mostra la foto intera</option>' +
+          '<option value="contain">Mostra la foto intera (nessun taglio)</option>' +
+          '<option value="cover">Riempi il riquadro (taglia i bordi)</option>' +
+          '<option value="top">Riempi, tieni la parte alta (taglia)</option>' +
         '</select>' +
-        '<p class="hint">Se il premio risulta tagliato, scegli «Mostra la foto intera».</p>' +
+        '<p class="hint">«Mostra la foto intera» non taglia nulla; le altre due scelte riempiono il riquadro e ne tagliano i bordi.</p>' +
       '</div>' +
       '<label class="check"><input type="checkbox" id="h' + id + '"><span>Metti in evidenza (cornice spessa)</span></label>' +
       '<div class="move-row">' +

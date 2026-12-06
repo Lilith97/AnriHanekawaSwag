@@ -152,8 +152,8 @@ window.ssApp = {
           <div class="field" id="banFitWrap" hidden>
             <label class="txt" for="banFit">Foto nel riquadro</label>
             <select id="banFit" autocomplete="off">
-              <option value="cover">Riempi il riquadro</option>
-              <option value="contain">Mostra la foto intera</option>
+              <option value="contain">Mostra la foto intera (nessun taglio)</option>
+              <option value="cover">Riempi il riquadro (taglia i bordi)</option>
             </select>
           </div>
           <div id="banPrev" hidden>
@@ -240,7 +240,7 @@ function fmtInfo(){ return FORMATI.find(f => f.v === state.formato) || FORMATI[0
 
 const prezzoEl = document.getElementById('prezzoNum');
 const state = { formato: formatoEl.value, data: dataEl.value, da: daEl.value, a: aEl.value, prezzo: prezzoEl.value,
-                banOn: false, banText: '', banItems: [], banFit: 'cover' };
+                banOn: false, banText: '', banItems: [], banFit: 'contain' };
 
 formatoEl.addEventListener('change', () => { state.formato = formatoEl.value; render(); });
 bindField(dataEl, 'data');
@@ -398,7 +398,7 @@ function drawBanPhoto(c, it, x, y, w, h){
     const r = Math.min(w, h) * 0.26;
     drawNoSign(c, x + w / 2, y + h / 2, r, YELLOW, Math.max(3, r * 0.14));
   } else if(state.banFit === 'contain'){
-    const pad = Math.round(Math.min(w, h) * 0.05);
+    const pad = Math.round(Math.min(w, h) * 0.03);
     const k = Math.min((w - 2 * pad) / ph.width, (h - 2 * pad) / ph.height);
     const dw = ph.width * k, dh = ph.height * k;
     drawSmooth(c, ph, 0, 0, ph.width, ph.height, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
