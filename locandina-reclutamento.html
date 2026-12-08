@@ -172,6 +172,67 @@ function qrCard(cx, topY, cardW, cardH, title, img, qrSize){
   ctx.fillText('Inquadra per iscriverti', cx, qrY+qrSize+30);
 }
 
+/* ---------- formato Instagram 4:5 (1080×1350) ----------
+   La locandina si disegna a misura di contenuto; qui entra nel formato dei post di Instagram:
+   piu' bassa = centrata sul suo sfondo, piu' alta = rimpicciolita per starci tutta (mai tagliata). */
+function igFrame(cnv){
+  const FW = 1080, FH = 1350;
+  const w = cnv.width, h = cnv.height;
+  if(w === FW && h === FH) return 1;
+  const k = Math.min(1, FH / h, FW / w);
+  const tmp = igFrame.tmp || (igFrame.tmp = document.createElement('canvas'));
+  tmp.width = w; tmp.height = h;
+  const tg = tmp.getContext('2d', { willReadFrequently: true });
+  tg.drawImage(cnv, 0, 0);
+  let top = 'rgb(93,56,136)', bot = top;               // colore dello sfondo: angoli in alto e in basso a sinistra
+  try{
+    const a = tg.getImageData(0, 0, 1, 1).data, b = tg.getImageData(0, h - 1, 1, 1).data;
+    top = 'rgb(' + a[0] + ',' + a[1] + ',' + a[2] + ')';
+    bot = 'rgb(' + b[0] + ',' + b[1] + ',' + b[2] + ')';
+  }catch(e){}
+  const dw = k < 1 ? Math.round(w * k) : w, dh = k < 1 ? Math.round(h * k) : h;
+  let src = tmp, sw = w, sh = h;                       // rimpicciolimenti forti: a gradini di meta' (resa migliore su Safari)
+  while(k < 1 && Math.ceil(sw / 2) >= dw){
+    const nw = Math.ceil(sw / 2), nh = Math.ceil(sh / 2);
+    const c2 = document.createElement('canvas');
+    c2.width = nw; c2.height = nh;
+    const x2 = c2.getContext('2d');
+    x2.imageSmoothingEnabled = true;
+    x2.imageSmoothingQuality = 'high';
+    x2.drawImage(src, 0, 0, sw, sh, 0, 0, nw, nh);
+    src = c2; sw = nw; sh = nh;
+  }
+  cnv.width = FW; cnv.height = FH;
+  const g2 = cnv.getContext('2d');
+  const gr = g2.createLinearGradient(0, 0, 0, FH);
+  gr.addColorStop(0, top); gr.addColorStop(1, bot);
+  g2.fillStyle = gr;
+  g2.fillRect(0, 0, FW, FH);
+  g2.imageSmoothingEnabled = true;
+  g2.imageSmoothingQuality = 'high';
+  g2.drawImage(src, 0, 0, sw, sh, Math.round((FW - dw) / 2), Math.round((FH - dh) / 2), dw, dh);
+  tmp.width = 1; tmp.height = 1;                       // libera la memoria della copia
+  return k;
+}
+function igNote(cnv, k){
+  let el = cnv.igNoteEl;
+  if(!el){
+    const fr = cnv.closest('.canvas-frame') || cnv.parentNode;
+    el = document.createElement('p');
+    el.style.cssText = 'margin:8px 0 0;font-size:12px;line-height:1.4;opacity:.75;text-align:center;';
+    el.hidden = true;
+    fr.parentNode.insertBefore(el, fr.nextSibling);
+    cnv.igNoteEl = el;
+  }
+  if(k < 1){
+    el.textContent = 'Contenuto lungo: ridotto al ' + Math.round(k * 100) + '% per stare nel formato Instagram 4:5 (1080×1350).';
+    el.hidden = false;
+  }else{
+    el.hidden = true;
+  }
+}
+function igShow(cnv){ igNote(cnv, igFrame(cnv)); }
+
 function render(){
   const dt = [fmtDate(state.data), fmtTime(state.da, state.a)].filter(Boolean).join(' · ');
   const H = BASE_H + (dt ? 42 : 0);
@@ -246,6 +307,7 @@ function render(){
   ctx.fillText('Istituto Pio Negrone — Corso Milano 4', W/2, y);
   y += 48;
   ctx.fillText('27029 Vigevano (PV)', W/2, y);
+  igShow(cv);
 }
 
 document.getElementById('downloadBtn').addEventListener('click', ()=>{
