@@ -13,25 +13,25 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Saint Shields">
-<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <style>
-  /* Layout: logo + header band, then a single-column stack of linked tool cards grouped by kind */
+html{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;font-size:14px;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
+img{max-width:100%}
+[hidden]{display:none!important}
+</style>
+<style>
+  /* logo e fascia in alto, poi una colonna di schede con i collegamenti agli strumenti, divise per tipo */
   :root{
     --bg:#F5F2FB; --surface:#FFFFFF; --fg:#1A1625; --muted:#6B6478;
     --border:#E4DCF2; --accent:#5D3888; --accent-ink:#FFFFFF; --gold:#C9A200;
     --cta:#5D3888; --cta-ink:#FFFFFF;
   }
   @media (prefers-color-scheme: dark){
-    :root:not([data-theme="light"]){
+    :root{
       --bg:#121018; --surface:#1C1826; --fg:#F1EEF7; --muted:#9C93AB;
       --border:#332C45; --accent:#8A68BE; --accent-ink:#121018; --gold:#FFDE00; --cta:#B79CE0; --cta-ink:#121018;
       color-scheme: dark;
     }
-  }
-  :root[data-theme="dark"]{
-    --bg:#121018; --surface:#1C1826; --fg:#F1EEF7; --muted:#9C93AB;
-    --border:#332C45; --accent:#8A68BE; --accent-ink:#121018; --gold:#FFDE00; --cta:#B79CE0; --cta-ink:#121018;
-    color-scheme: dark;
   }
 
   *{box-sizing:border-box;}
@@ -164,7 +164,7 @@
     <a class="card" href="locandina-torneo-3on3.html">
       <div class="card-body">
         <p class="card-title">Locandina torneo</p>
-        <p class="card-desc">Scegli il formato (3on3, a squadre, tag team, solo CX / UX / BX, stock, blade a punteggio, 4 pick ban 1, counter battle, thematic deck battle, con penalità), data, orario e quota.</p>
+        <p class="card-desc">Scegli il formato (3on3, a squadre, tag team, solo CX / UX / BX, stock, blade a punteggio, 4 pick ban 1, counter battle, thematic deck battle, con penalità, random pick, random extraction), data, orario e quota.</p>
       </div>
       <div class="arrow">→</div>
     </a>

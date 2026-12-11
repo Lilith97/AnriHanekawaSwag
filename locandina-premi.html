@@ -12,31 +12,31 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Saint Shields">
-<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<style>
+html{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;font-size:14px;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
+img{max-width:100%}
+[hidden]{display:none!important}
+</style>
 <style>.ss-bar{background:#5D3888;padding:0 max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px))}.ss-bar a{display:inline-flex;align-items:center;min-height:44px;padding-right:12px;color:#fff;text-decoration:none;font:600 15px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}.ss-bar a:focus-visible{outline:2px solid #FFDE00;outline-offset:-2px}</style>
 <script>
-// Questa pagina gira come sito: lo scarico dei file lo fa il browser.
-// Lo strumento lo chiede con ssApp.use('downloads'); qui la richiesta diventa un normale download.
-window.ssApp = {
-  use: function(name){
-    if(name !== 'downloads') return Promise.resolve(null);
-    return Promise.resolve({
-      save: function(req){
-        return new Promise(function(resolve, reject){
-          try{
-            var data = req && req.data;
-            var blob = (data instanceof Blob) ? data : new Blob([data]);
-            var url = URL.createObjectURL(blob), a = document.createElement('a');
-            a.href = url; a.download = String((req && req.filename) || 'file'); a.style.display = 'none';
-            document.body.appendChild(a); a.click(); document.body.removeChild(a);
-            setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
-            resolve({ status: 'saved' });
-          }catch(e){ reject({ code: 'unavailable', message: String(e) }); }
-        });
-      }
-    });
+function ssSalva(nome, dati){
+  var blob = (dati instanceof Blob) ? dati : new Blob([dati]);
+  var url = URL.createObjectURL(blob);
+  try{
+    var a = document.createElement('a');
+    a.href = url; a.download = String(nome || 'file'); a.style.display = 'none';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
+    return true;
+  }catch(e){
+    try{
+      var l = document.createElement('a');
+      l.download = String(nome || 'file'); l.href = url; l.click();
+      return true;
+    }catch(e2){ return false; }
   }
-};
+}
 </script>
 </head>
 <body>
@@ -779,24 +779,8 @@ $('downloadBtn').addEventListener('click', async () => {
   const filename = 'locandina_premi.png';
   const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
   if(!blob){ showFallback(); return; }
-  let handled = false;
-  try{
-    if(window.ssApp && window.ssApp.use){
-      const downloads = await window.ssApp.use('downloads');
-      if(downloads){
-        try{
-          await downloads.save({ filename: filename, data: blob });
-          setStatus('Locandina salvata.');
-          handled = true;
-        }catch(err){
-          const code = err && err.code;
-          if(code === 'declined'){ handled = true; }
-          else if(code === 'rate_limited'){ setStatus('Aspetta un attimo e riprova.'); handled = true; }
-        }
-      }
-    }
-  }catch(e){}
-  if(!handled) showFallback();
+  if(ssSalva(filename, blob)) setStatus('Locandina salvata.');
+  else showFallback();
 });
 
 /* ---------- avvio ---------- */
