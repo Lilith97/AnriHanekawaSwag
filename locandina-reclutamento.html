@@ -45,33 +45,11 @@ function ssSalva(nome, dati){
   canvas{width:100%;height:auto;display:block;background:#fff;}
   button{width:100%;margin-top:16px;background:#FFDE00;color:#0B0C10;border:none;border-radius:4px;padding:14px;font-size:15px;font-weight:700;cursor:pointer;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;}
   button:active{transform:scale(0.98);}
-  .dt{border:none;padding:0;margin:0 0 20px;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;}
-  .dt legend{font-size:14px;font-weight:600;color:#F5F5F7;margin-bottom:12px;padding:0;}
-  .dt .field{margin-bottom:14px;}
-  .dt label{display:block;font-size:13px;color:#8b8d98;margin-bottom:6px;}
-  .dt input{width:100%;min-width:0;min-height:44px;box-sizing:border-box;background:#0B0C10;border:1px solid #2a2c37;border-radius:4px;padding:11px 12px;color:#F5F5F7;font-size:14px;font-family:inherit;color-scheme:dark;}
-  .dt input::-webkit-date-and-time-value{text-align:left;}
-  .dt input:focus{outline:none;border-color:#5D3888;}
-  .dt .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
-  .dt .row2 > div{min-width:0;}
 </style>
 </head>
 <body>
 <nav class="ss-bar" aria-label="Torna agli strumenti"><a href="./">‹ Strumenti</a></nav>
 <div class="wrap">
-  <fieldset class="dt">
-    <legend>Orario (facoltativo)</legend>
-    <div class="field row2">
-      <div>
-        <label for="oraDa">Dalle</label>
-        <input type="time" id="oraDa">
-      </div>
-      <div>
-        <label for="oraA">Alle</label>
-        <input type="time" id="oraA">
-      </div>
-    </div>
-  </fieldset>
   <div class="canvas-frame"><canvas id="cv" width="1080" height="1200"></canvas></div>
   <button id="downloadBtn">Scarica locandina</button>
 </div>
@@ -79,23 +57,6 @@ function ssSalva(nome, dati){
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 const W = cv.width, BASE_H = cv.height;
-
-/* ---------- orario: si sceglie con i selettori ---------- */
-// "21:00" e "01:00" -> "21:00 — 01:00"
-function fmtTime(a, b){
-  const ok = t => /^\d{2}:\d{2}$/.test(t || '');
-  if(ok(a) && ok(b)) return a + ' — ' + b;
-  if(ok(a)) return 'ORE ' + a;
-  if(ok(b)) return 'FINO ALLE ' + b;
-  return '';
-}
-const state = { da: '', a: '' };      // orario facoltativo
-[['oraDa', 'da'], ['oraA', 'a']].forEach(p => {
-  const el = document.getElementById(p[0]);
-  const f = () => { state[p[1]] = el.value; render(); };
-  el.addEventListener('input', f);
-  el.addEventListener('change', f);
-});
 
 const PURPLE = '#5D3888';
 const YELLOW = '#FFDE00';
@@ -212,8 +173,7 @@ function igNote(cnv, k){
 function igShow(cnv){ igNote(cnv, igFrame(cnv)); }
 
 function render(){
-  const dt = fmtTime(state.da, state.a);
-  const H = BASE_H + (dt ? 42 : 0);
+  const H = BASE_H;
   if(cv.height !== H) cv.height = H;
   ctx.fillStyle = WHITE;
   ctx.fillRect(0,0,W,H);
@@ -250,21 +210,7 @@ function render(){
   y += 20;
   ctx.fillStyle = PURPLE;
   ctx.fillRect(W/2-140, y, 280, 6);
-  if(dt){
-    // orario (facoltativo) sotto il filetto
-    y += 6 + 58;
-    ctx.fillStyle = PURPLE;
-    let dsize = 36;
-    ctx.font = `800 ${dsize}px -apple-system, Arial, sans-serif`;
-    while(ctx.measureText(dt).width > W-120 && dsize > 22){
-      dsize -= 2;
-      ctx.font = `800 ${dsize}px -apple-system, Arial, sans-serif`;
-    }
-    ctx.fillText(dt, W/2, y);
-    y += 48;
-  } else {
-    y += 70;
-  }
+  y += 70;
 
   const cardW = 320, cardH = 360, gapCards = 20;
   const col1 = W/2 - (cardW+gapCards);
