@@ -37,11 +37,11 @@ function ssSalva(nome, dati){
   }
 }
 </script>
-<title>Locandina torneo</title>
+<title>Locandine torneo e premi</title>
 <style>
   :root{
     --bg:#0B0C10; --panel:#15161d; --border:#2a2c37; --text:#F5F5F7; --muted:#8b8d98;
-    --accent:#5D3888; --accent2:#FFDE00;
+    --accent:#5D3888; --accent2:#FFDE00; --border2:#3d3f4f; --focus:#8A68BE; --danger:#ff8a8a;
     box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
   }
   *{box-sizing:inherit;}
@@ -50,8 +50,8 @@ function ssSalva(nome, dati){
   .wrap{max-width:1100px;margin:0 auto;padding:28px 20px 60px;}
   h1{font-size:24px;margin:0 0 6px;letter-spacing:-0.01em;}
   header p{color:var(--muted);margin:0 0 28px;font-size:14px;max-width:60ch;line-height:1.5;}
-  .grid{display:grid;grid-template-columns:1fr;gap:32px;}
-  @media(min-width:860px){ .grid{grid-template-columns:340px 1fr;align-items:start;} .preview-col{position:sticky;top:24px;} }
+  .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;}
+  @media(min-width:860px){ .grid{grid-template-columns:380px minmax(0,1fr);align-items:start;} .preview-col{position:sticky;top:16px;} .jump{display:none !important;} }
   fieldset{border:none;padding:0;margin:0 0 26px;}
   legend{font-size:14px;font-weight:600;margin-bottom:12px;padding:0;}
   .field{margin-bottom:14px;}
@@ -90,86 +90,199 @@ function ssSalva(nome, dati){
   /* schermo grande: la locandina (ora anche più alta) si riduce per stare nella finestra, senza deformarsi */
   @media(min-width:860px){
     .preview-col .canvas-frame{border:none;border-radius:0;overflow:visible;}
-    #cv{width:auto;height:auto;max-width:100%;max-height:calc(100vh - 140px);margin:0 auto;outline:1px solid var(--border);outline-offset:-1px;border-radius:6px;}
+    #cv,#cvPremi{width:auto;height:auto;max-width:100%;max-height:calc(100vh - 140px);margin:0 auto;outline:1px solid var(--border);outline-offset:-1px;border-radius:6px;}
   }
+
+  /* due locandine nella stessa pagina: torneo e premi */
+  .sec{margin:0 0 40px;}
+  .sec + .sec{padding-top:36px;border-top:1px solid var(--border);}
+  .sec-h{font-size:20px;margin:0 0 6px;letter-spacing:-0.01em;}
+  .sec-p{color:var(--muted);margin:0 0 16px;font-size:14px;max-width:60ch;line-height:1.5;}
+  .both{max-width:520px;margin:0 auto;padding-top:32px;border-top:1px solid var(--border);}
+  .both .hint{text-align:center;}
+  /* locandina premi: stessi colori dei controlli (tema scuro) e dimensione del testo di prima */
+  .premi{color-scheme:dark;-webkit-text-size-adjust:100%;}
+  .txt{display:block;font-size:13px;color:var(--muted);margin-bottom:6px;}
+  .hint.top{margin:0 0 12px;}
+  .hint.err{color:var(--danger);}
+  .premi input[type=text],.premi textarea,.premi select{width:100%;min-height:46px;background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:11px 12px;color:var(--text);font-size:16px;font-family:inherit;}
+  .premi textarea{resize:none;overflow:hidden;line-height:1.4;}
+  .premi input:focus,.premi textarea:focus,.premi select:focus{outline:none;border-color:var(--focus);}
+  .btn,.thumb,.chev-btn{touch-action:manipulation;}
+  .btn{display:block;width:100%;margin:0;border:none;border-radius:4px;padding:14px;font-size:15px;font-weight:700;}
+  .btn:active{transform:scale(0.98);}
+  .btn[disabled]{opacity:.45;cursor:default;transform:none;}
+  .btn.primary{background:var(--accent2);color:#0B0C10;margin-top:16px;}
+  .btn.add{background:transparent;color:var(--text);border:1px dashed #5a5c6e;}
+  .btn.danger{background:transparent;color:var(--danger);border:1px solid #5a3a40;padding:11px;font-size:14px;font-weight:600;}
+  .btn.photo{background:var(--accent);color:var(--text);padding:12px;font-size:14px;}
+  .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--border2);padding:11px;font-size:14px;font-weight:600;}
+  .btn.jump{display:inline-block;width:auto;background:transparent;color:var(--text);border:1px solid var(--border2);padding:9px 14px;font-size:13px;font-weight:600;margin:0 0 22px;}
+  /* elenco premi: ogni riga ha miniatura (tocca per la foto), casella del titolo e freccia per le altre opzioni */
+  .items{display:flex;flex-direction:column;gap:10px;margin-bottom:12px;}
+  .item{background:var(--panel);border:1px solid var(--border);border-radius:6px;}
+  .item.open{border-color:var(--border2);}
+  .item-head{display:flex;align-items:center;gap:10px;padding:10px;}
+  .thumb{flex:none;display:block;width:54px;height:46px;margin:0;padding:0;border:2px solid var(--accent2);border-radius:2px;background:var(--accent);overflow:hidden;}
+  .thumb:active{transform:scale(0.96);}
+  .thumb canvas{display:block;width:100%;height:100%;background:transparent;}
+  .item.hl .thumb{border-width:4px;}
+  .premi .tbox{flex:1 1 0;width:auto;min-width:0;min-height:54px;resize:none;padding:8px 10px;line-height:1.3;}
+  .chev-btn{flex:none;width:38px;height:46px;margin:0;display:flex;align-items:center;justify-content:center;background:transparent;border:none;padding:0;}
+  .chev-btn:active{transform:none;}
+  .chev{display:block;width:9px;height:9px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:0 0 4px 0;}
+  .item.open .chev{transform:rotate(-135deg);margin:4px 0 0 0;}
+  .item > .msg{margin:0 12px 10px;}
+  .item-body{padding:14px 12px 14px;border-top:1px solid var(--border);}
+  .photo-row{display:flex;gap:10px;}
+  .photo-row .btn{width:auto;flex:1;}
+  .photo-row .btn.ghost{flex:none;}
+  .move-row{display:flex;gap:10px;margin:0 0 10px;}
+  .move-row .btn{flex:1;width:auto;}
+  .check{display:flex;align-items:center;gap:12px;font-size:14px;margin:2px 0 14px;min-height:44px;cursor:pointer;}
+  .check input{width:22px;height:22px;accent-color:var(--accent2);flex:none;margin:0;}
+  .status{min-height:20px;margin:10px 0 0;font-size:13px;color:var(--muted);text-align:center;line-height:1.4;}
+  .fb{margin-top:12px;}
+  .fb img{width:100%;height:auto;display:block;border:1px solid var(--border);border-radius:6px;}
 </style>
 </head>
 <body>
 <nav class="ss-bar" aria-label="Torna agli strumenti"><a href="./">‹ Strumenti</a></nav>
 <div class="wrap">
   <header>
-    <h1>Locandina torneo</h1>
-    <p>Scegli il formato, imposta data, orario e quota, scarica la locandina pronta da postare.</p>
+    <h1>Locandine torneo e premi</h1>
+    <p>Prepara le due locandine nella stessa pagina: quella del torneo e quella dei premi. Le scarichi insieme con il pulsante in fondo, oppure una alla volta.</p>
   </header>
-  <div class="grid">
-    <div class="form-col">
-      <fieldset>
-        <legend>Formato del torneo</legend>
-        <div class="field">
-          <label class="txt" for="formatoSel">Formato</label>
-          <select id="formatoSel"></select>
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend>Data e orario</legend>
-        <div class="field">
-          <label class="txt" for="dataInput">Data</label>
-          <input type="date" id="dataInput">
-        </div>
-        <div class="field row2">
-          <div>
-            <label class="txt" for="oraDa">Dalle</label>
-            <input type="time" id="oraDa" value="21:00">
-          </div>
-          <div>
-            <label class="txt" for="oraA">Alle</label>
-            <input type="time" id="oraA" value="01:00">
-          </div>
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend>Quota di iscrizione</legend>
-        <div class="field">
-          <label class="txt" for="prezzoNum">Prezzo (€)</label>
-          <input type="number" id="prezzoNum" value="5" min="0" max="999" step="0.5" inputmode="decimal" placeholder="es. 5">
-          <p class="hint">Lascia vuoto se l'iscrizione è gratuita: la sezione pagamento sparisce.</p>
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend>Componenti proibiti</legend>
-        <label class="ban-chk"><input type="checkbox" id="banOn" autocomplete="off"><span>Mostra i componenti proibiti</span></label>
-        <div id="banBox" hidden>
+
+  <section class="sec" id="secTorneo" aria-labelledby="hTorneo">
+    <h2 class="sec-h" id="hTorneo">Locandina torneo</h2>
+    <p class="sec-p">Scegli il formato, imposta data, orario e quota, scarica la locandina pronta da postare.</p>
+    <button type="button" class="btn jump" id="torneoJump">Vai all'anteprima ↓</button>
+    <div class="grid">
+      <div class="form-col">
+        <fieldset>
+          <legend>Formato del torneo</legend>
           <div class="field">
-            <label class="txt" for="banText">Elenco testuale (una voce per riga)</label>
-            <textarea id="banText" rows="5" maxlength="600" autocomplete="off" placeholder="es.&#10;DRAN SWORD 3-60F&#10;WIZARD ROD 5-70DB"></textarea>
-            <p class="ban-hint" id="banTextHint"></p>
+            <label class="txt" for="formatoSel">Formato</label>
+            <select id="formatoSel"></select>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Data e orario</legend>
+          <div class="field">
+            <label class="txt" for="dataInput">Data</label>
+            <input type="date" id="dataInput">
+          </div>
+          <div class="field row2">
+            <div>
+              <label class="txt" for="oraDa">Dalle</label>
+              <input type="time" id="oraDa" value="21:00">
+            </div>
+            <div>
+              <label class="txt" for="oraA">Alle</label>
+              <input type="time" id="oraA" value="01:00">
+            </div>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Quota di iscrizione</legend>
+          <div class="field">
+            <label class="txt" for="prezzoNum">Prezzo (€)</label>
+            <input type="number" id="prezzoNum" value="5" min="0" max="999" step="0.5" inputmode="decimal" placeholder="es. 5">
+            <p class="hint">Lascia vuoto se l'iscrizione è gratuita: la sezione pagamento sparisce.</p>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Componenti proibiti</legend>
+          <label class="ban-chk"><input type="checkbox" id="banOn" autocomplete="off"><span>Mostra i componenti proibiti</span></label>
+          <div id="banBox" hidden>
+            <div class="field">
+              <label class="txt" for="banText">Elenco testuale (una voce per riga)</label>
+              <textarea id="banText" rows="5" maxlength="600" autocomplete="off" placeholder="es.&#10;DRAN SWORD 3-60F&#10;WIZARD ROD 5-70DB"></textarea>
+              <p class="ban-hint" id="banTextHint"></p>
+            </div>
+            <div class="field">
+              <span class="ban-sub">Immagine con le foto (a parte, non sulla locandina)</span>
+              <div class="ban-items" id="banItems"></div>
+              <button type="button" class="ban-add" id="banAdd">+ Aggiungi componente</button>
+            </div>
+            <div class="field" id="banFitWrap" hidden>
+              <label class="txt" for="banFit">Foto nel riquadro</label>
+              <select id="banFit" autocomplete="off">
+                <option value="contain">Mostra la foto intera (nessun taglio)</option>
+                <option value="cover">Riempi il riquadro (taglia i bordi)</option>
+              </select>
+            </div>
+            <div id="banPrev" hidden>
+              <div class="canvas-frame"><canvas id="cvBan" width="1080" height="800"></canvas></div>
+              <button type="button" id="banDownload">Scarica immagine componenti proibiti</button>
+            </div>
+          </div>
+        </fieldset>
+      </div>
+      <div class="preview-col" id="torneoPreview">
+        <div class="canvas-frame"><canvas id="cv" width="1080" height="900"></canvas></div>
+        <button id="downloadBtn">Scarica locandina</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec premi" id="secPremi" aria-labelledby="hPremi">
+    <h2 class="sec-h" id="hPremi">Locandina premi</h2>
+    <p class="sec-p">Scrivi il titolo di ogni premio e tocca il quadratino per aggiungere la sua foto, poi scarica la locandina pronta da postare.</p>
+    <button type="button" class="btn jump" id="premiJump">Vai all'anteprima ↓</button>
+    <div class="grid">
+      <div class="form-col">
+        <fieldset>
+          <legend>Titolo</legend>
+          <div class="field">
+            <label class="txt" for="premiTitle">Titolo della locandina</label>
+            <textarea id="premiTitle" rows="2" placeholder="es. PREMI IN PALIO"></textarea>
+            <p class="hint">Se è lungo va a capo da solo; con Invio scegli tu dove spezzarlo. Lascia vuoto per toglierlo.</p>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Premi</legend>
+          <p class="hint top">Scrivi il titolo di ogni premio. Tocca il quadratino per aggiungere la foto e la freccia per premio, dettaglio e altre opzioni. Massimo 8.</p>
+          <div class="items" id="premiItems"></div>
+          <button type="button" class="btn add" id="premiAdd">+ Aggiungi premio</button>
+        </fieldset>
+
+        <fieldset>
+          <legend>In fondo</legend>
+          <div class="field">
+            <label class="txt" for="premiNote">Nota</label>
+            <textarea id="premiNote" rows="2" placeholder="es. I premi possono variare"></textarea>
+            <p class="hint">Facoltativa: lascia vuoto per non mostrarla.</p>
           </div>
           <div class="field">
-            <span class="ban-sub">Immagine con le foto (a parte, non sulla locandina)</span>
-            <div class="ban-items" id="banItems"></div>
-            <button type="button" class="ban-add" id="banAdd">+ Aggiungi componente</button>
+            <label class="txt" for="premiSede">Sede</label>
+            <textarea id="premiSede" rows="3"></textarea>
+            <p class="hint">Se una riga è lunga va a capo da sola. Svuota per togliere la sede.</p>
           </div>
-          <div class="field" id="banFitWrap" hidden>
-            <label class="txt" for="banFit">Foto nel riquadro</label>
-            <select id="banFit" autocomplete="off">
-              <option value="contain">Mostra la foto intera (nessun taglio)</option>
-              <option value="cover">Riempi il riquadro (taglia i bordi)</option>
-            </select>
-          </div>
-          <div id="banPrev" hidden>
-            <div class="canvas-frame"><canvas id="cvBan" width="1080" height="800"></canvas></div>
-            <button type="button" id="banDownload">Scarica immagine componenti proibiti</button>
-          </div>
+        </fieldset>
+      </div>
+
+      <div class="preview-col" id="premiPreview">
+        <div class="canvas-frame"><canvas id="cvPremi" width="1080" height="1600"></canvas></div>
+        <button type="button" class="btn primary" id="premiDownload">Scarica locandina</button>
+        <p class="status" id="premiStatus" role="status" aria-live="polite"></p>
+        <div class="fb" id="premiFb" hidden>
+          <img id="premiFbImg" alt="Locandina premi">
         </div>
-      </fieldset>
+      </div>
     </div>
-    <div class="preview-col">
-      <div class="canvas-frame"><canvas id="cv" width="1080" height="900"></canvas></div>
-      <button id="downloadBtn">Scarica locandina</button>
-    </div>
-  </div>
+  </section>
+
+  <section class="both" aria-label="Scarica le due locandine">
+    <button type="button" class="btn primary" id="dlBoth">Scarica entrambe le locandine</button>
+    <p class="status" id="bothStatus" role="status" aria-live="polite"></p>
+    <p class="hint">Si scaricano due immagini: la locandina del torneo e quella dei premi. Se il browser chiede di consentire più download, scegli «Consenti».</p>
+  </section>
 </div>
 <script>
+const POSTERS = [];      // locandine che si scaricano insieme: ognuna si registra qui (nome del file e immagine)
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 const W = cv.width;
@@ -817,6 +930,625 @@ document.getElementById('downloadBtn').addEventListener('click', ()=>{
     ssSalva(filename, blob);
   }, 'image/png');
 });
+POSTERS.push({
+  file: () => 'locandina_torneo_' + fmtInfo().file + '.png',
+  blob: () => new Promise(res => cv.toBlob(res, 'image/png'))
+});
+document.getElementById('torneoJump').addEventListener('click', () => {
+  const el = document.getElementById('torneoPreview');
+  try{ el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }catch(e){ el.scrollIntoView(); }
+});
+</script>
+<script>
+(function(){
+'use strict';
+
+const $ = id => document.getElementById(id);
+const cv = $('cvPremi');
+const g = cv.getContext('2d');
+const W = 1080;
+const BOTTOM_PAD = 68;
+const MAX_ITEMS = 8;
+const PHOTO_MAX = 1100;          // lato massimo (px) delle foto tenute in memoria
+
+const PURPLE = '#5D3888';
+const YELLOW = '#FFDE00';
+const LILAC  = '#E4DCF2';
+const WHITE  = '#F5F5F7';
+const FONT   = '-apple-system, Arial, sans-serif';
+
+// limiti di caratteri delle caselle di testo (il testo lungo va a capo da solo sulla locandina)
+const LIM = { title: 100, label: 100, name: 160, detail: 240, note: 240, sede: 300 };
+
+let nextId = 1;
+const mk = (label, hl) => ({ id: nextId++, label: label, name: '', detail: '', photo: null, fit: 'contain', hl: !!hl });
+const state = {
+  title: 'PREMI IN PALIO',
+  note:  '',
+  sede:  'Istituto Pio Negrone — Corso Milano 4\n27029 Vigevano (PV)',
+  items: [ mk('1° POSTO', true), mk('2° POSTO'), mk('3° POSTO'), mk('4° POSTO'), mk('SWISS KING') ]
+};
+
+/* ---------- testo ---------- */
+// se non entra, taglia con i puntini (usa il font gia' impostato su g)
+function clipText(text, maxW){
+  if(g.measureText(text).width <= maxW) return text;
+  const cs = Array.from(text);
+  let lo = 0, hi = cs.length;
+  while(lo < hi){
+    const mid = Math.ceil((lo + hi) / 2);
+    if(g.measureText(cs.slice(0, mid).join('').trimEnd() + '…').width <= maxW) lo = mid; else hi = mid - 1;
+  }
+  return cs.slice(0, Math.max(1, lo)).join('').trimEnd() + '…';
+}
+// va a capo per parole (e spezza le parole troppo lunghe)
+function wrapWords(text, maxW){
+  const words = text.split(/\s+/).filter(Boolean);
+  const lines = [];
+  let cur = '';
+  words.forEach(w => {
+    const t = cur ? cur + ' ' + w : w;
+    if(g.measureText(t).width <= maxW){ cur = t; return; }
+    if(cur){ lines.push(cur); cur = ''; }
+    if(g.measureText(w).width <= maxW){ cur = w; return; }
+    let part = '';
+    Array.from(w).forEach(ch => {
+      if(part && g.measureText(part + ch).width > maxW){ lines.push(part); part = ch; }
+      else part += ch;
+    });
+    cur = part;
+  });
+  if(cur) lines.push(cur);
+  return lines;
+}
+// blocco di testo su 1..maxLines righe. Le righe scritte a mano (Invio) restano separate.
+// Prima prova una riga leggermente piu' piccola, poi il corpo piu' grande con cui sta in maxLines,
+// infine corpo minimo con i puntini sull'ultima riga.
+function fitBlock(text, weight, size, min, maxW, maxLines, lhk){
+  const paras = String(text || '').split(/\r?\n/).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  if(!paras.length) return null;
+  const k = lhk || 1.2;
+  const F = s => weight + ' ' + s + 'px ' + FONT;
+  const done = (s, lines) => ({ font: F(s), size: s, lines: lines, lh: Math.round(s * k) });
+  const wrapAll = () => paras.reduce((acc, p) => acc.concat(wrapWords(p, maxW)), []);
+  const single = paras.length === 1 && maxLines > 1;
+  if(single){
+    const oneMin = Math.max(min, Math.round(size * 0.8));
+    for(let s = size; s >= oneMin; s -= 2){
+      g.font = F(s);
+      if(g.measureText(paras[0]).width <= maxW) return done(s, [paras[0]]);
+    }
+  }
+  for(let s = single ? Math.min(size, Math.round(size * 0.92)) : size; s >= min; s -= 2){
+    g.font = F(s);
+    const lines = wrapAll();
+    if(lines.length <= maxLines) return done(s, lines);
+  }
+  g.font = F(min);
+  let lines = wrapAll();
+  if(lines.length > maxLines){
+    const head = lines.slice(0, maxLines - 1);
+    const tail = lines.slice(maxLines - 1).join(' ');
+    lines = head.concat(clipText(tail, maxW));
+  }
+  return done(min, lines);
+}
+function drawBlock(b, x, y, color){
+  g.font = b.font; g.fillStyle = color;
+  b.lines.forEach((ln, i) => g.fillText(ln, x, y + i * b.lh));
+}
+
+/* ---------- misure della locandina ---------- */
+const LOGO_R = 90, LOGO_CY = 130;
+const CONT_X = 20, CONT_W = 1040, GAPX = 20, GAPY = 20, DIV = 3;   // schede quasi a tutta larghezza: foto piu' grandi
+// quante schede per riga, in base al numero di premi
+const ROWS = { 1:[1], 2:[2], 3:[3], 4:[2,2], 5:[3,2], 6:[3,3], 7:[3,2,2], 8:[3,3,2] };
+const SPEC = {
+  3: { photoH: 0,   lab: 30, labMin: 18, name: 28, nameMin: 18, det: 22, detMin: 15, gap1: 6,  gap2: 8,  padX: 14, padT: 20, padB: 22 },
+  2: { photoH: 363, lab: 36, labMin: 20, name: 32, nameMin: 20, det: 26, detMin: 16, gap1: 8,  gap2: 10, padX: 20, padT: 24, padB: 26 },
+  1: { photoH: 484, lab: 46, labMin: 24, name: 40, nameMin: 24, det: 32, detMin: 18, gap1: 10, gap2: 12, padX: 30, padT: 30, padB: 32 }
+};
+
+function cardText(it, sp, maxW){
+  const rawName = (it.name || '').trim(), rawDet = (it.detail || '').trim();
+  const solo = !rawName && !rawDet;                 // solo il titolo: piu' grande
+  const label = fitBlock((it.label || '').toUpperCase(), 800, solo ? Math.round(sp.lab * 1.25) : sp.lab, sp.labMin, maxW, 3, 1.2);
+  const name  = fitBlock(rawName.toUpperCase(), 800, sp.name, sp.nameMin, maxW, 3, 1.2);
+  const det   = fitBlock(rawDet, 600, sp.det, sp.detMin, maxW, 4, 1.2);
+  let h = sp.padT;
+  const parts = [];
+  const add = (b, color, gap) => {
+    if(!b) return;
+    if(parts.length) h += gap;
+    parts.push({ b: b, color: color, y: h });
+    h += b.lines.length * b.lh;
+  };
+  add(label, YELLOW, 0);
+  add(name,  WHITE,  sp.gap1);
+  add(det,   LILAC,  sp.gap2);
+  h += sp.padB;
+  return { parts: parts, h: h };
+}
+
+function computeLayout(){
+  g.textBaseline = 'alphabetic';
+  const L = { title: null, rule: 0, rows: [], note: null, sedeHead: 0, sede: null, end: 0 };
+  let y = LOGO_CY + LOGO_R;                         // fondo del logo
+  const tb = fitBlock(state.title.toUpperCase(), 800, 72, 34, W - 80, 3, 1.14);
+  if(tb){
+    y += 30 + Math.round(tb.size * 0.95);           // prima riga del titolo
+    L.title = { b: tb, y: y };
+    y += (tb.lines.length - 1) * tb.lh;             // ultima riga
+    y += 36; L.rule = y; y += 6;                    // filetto sotto il titolo
+  }
+  y += 48;
+
+  const items = state.items.slice(0, MAX_ITEMS);
+  const plan = ROWS[items.length] || [];
+  let idx = 0;
+  plan.forEach((c, ri) => {
+    const sp = SPEC[c];
+    const w = Math.round((CONT_W - (c - 1) * GAPX) / c);
+    const photoH = c === 3 ? w : sp.photoH;
+    const cards = [];
+    for(let k = 0; k < c; k++){
+      const it = items[idx++];
+      cards.push({ it: it, x: CONT_X + k * (w + GAPX), w: w, tx: cardText(it, sp, w - 2 * sp.padX) });
+    }
+    const textH = Math.max.apply(null, cards.map(cd => cd.tx.h));
+    const h = photoH + DIV + textH;
+    L.rows.push({ y: y, w: w, h: h, photoH: photoH, textH: textH, cards: cards });
+    y += h + (ri < plan.length - 1 ? GAPY : 0);
+  });
+  let last = y;
+
+  const note = fitBlock(state.note, 600, 26, 17, W - 120, 3, 1.25);
+  if(note){
+    y += plan.length ? 64 : 20;
+    L.note = { b: note, y: y };
+    y += (note.lines.length - 1) * note.lh;
+    last = y;
+  }
+  const sede = fitBlock(state.sede, 600, 25, 17, W - 120, 5, 1.36);
+  if(sede){
+    y += note ? 66 : (plan.length ? 70 : 24);
+    L.sedeHead = y;
+    y += 32;
+    L.sede = { b: sede, y: y };
+    y += (sede.lines.length - 1) * sede.lh;
+    last = y;
+  }
+  L.end = last;
+  return L;
+}
+
+/* ---------- disegno ---------- */
+// il logo e' quello del primo script (logoImg): qui basta sapere quando e' pronto
+let logoReady = !!(logoImg.complete && logoImg.naturalWidth);
+logoImg.addEventListener('load', () => { logoReady = true; requestRender(); });
+logoImg.addEventListener('error', () => { requestRender(); });
+
+// coppa stilizzata (segnaposto quando manca la foto)
+function drawTrophy(c, cx, cy, s, color, lw){
+  c.save();
+  c.translate(cx, cy);
+  c.strokeStyle = color; c.lineWidth = lw; c.lineJoin = 'round'; c.lineCap = 'round';
+  c.beginPath();
+  c.moveTo(-0.30 * s, -0.40 * s); c.lineTo(0.30 * s, -0.40 * s); c.lineTo(0.30 * s, -0.14 * s);
+  c.quadraticCurveTo(0.30 * s, 0.12 * s, 0, 0.12 * s);
+  c.quadraticCurveTo(-0.30 * s, 0.12 * s, -0.30 * s, -0.14 * s);
+  c.closePath();
+  c.stroke();
+  c.beginPath(); c.arc(-0.30 * s, -0.25 * s, 0.13 * s, Math.PI / 2, Math.PI * 1.5, false); c.stroke();
+  c.beginPath(); c.arc(0.30 * s, -0.25 * s, 0.13 * s, -Math.PI / 2, Math.PI / 2, false); c.stroke();
+  c.beginPath(); c.moveTo(0, 0.12 * s); c.lineTo(0, 0.28 * s); c.stroke();
+  c.beginPath();
+  c.moveTo(-0.22 * s, 0.42 * s); c.lineTo(-0.14 * s, 0.28 * s); c.lineTo(0.14 * s, 0.28 * s); c.lineTo(0.22 * s, 0.42 * s);
+  c.closePath(); c.stroke();
+  c.restore();
+}
+
+// foto nel riquadro: di base la si mostra intera (nessun taglio, un po' di margine dalla cornice);
+// «Riempi» la ingrandisce fino a coprire il riquadro e ne taglia i bordi
+function paintPhoto(c, ph, fit, x, y, w, h, pad){
+  if(fit === 'cover' || fit === 'top'){
+    const k = Math.max(w / ph.width, h / ph.height);
+    const sw = w / k, sh = h / k;
+    const sx = (ph.width - sw) / 2;
+    const sy = fit === 'top' ? 0 : (ph.height - sh) / 2;
+    c.drawImage(ph, sx, sy, sw, sh, x, y, w, h);
+    return;
+  }
+  const k = Math.min((w - 2 * pad) / ph.width, (h - 2 * pad) / ph.height);
+  const dw = ph.width * k, dh = ph.height * k;
+  c.drawImage(ph, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+}
+
+function drawPhotoSlot(it, x, y, w, h){
+  g.save();
+  g.beginPath(); g.rect(x, y, w, h); g.clip();
+  const ph = it.photo;
+  if(!ph){
+    g.fillStyle = 'rgba(245,245,247,0.06)';
+    g.fillRect(x, y, w, h);
+    const s = Math.min(w, h) * 0.52;
+    drawTrophy(g, x + w / 2, y + h / 2, s, YELLOW, Math.max(3, s * 0.045));
+  } else {
+    paintPhoto(g, ph, it.fit, x, y, w, h, Math.max(8, Math.round(Math.min(w, h) * 0.03)));
+  }
+  g.restore();
+}
+
+function drawPrizeCard(cd, row){
+  const it = cd.it, x = cd.x, y = row.y, w = cd.w, h = row.h;
+  const hl = !!it.hl;
+  // scheda nello stesso stile degli altri strumenti: viola con bordo giallo
+  g.fillStyle = PURPLE;
+  g.fillRect(x, y, w, h);
+  if(hl){                                   // in evidenza: leggero chiarore e bordo piu' spesso
+    g.fillStyle = 'rgba(245,245,247,0.10)';
+    g.fillRect(x, y, w, h);
+  }
+  drawPhotoSlot(it, x, y, w, row.photoH);
+  g.fillStyle = YELLOW;
+  g.fillRect(x, y + row.photoH, w, DIV);
+  // testi: titolo giallo, premio bianco, dettaglio lilla, centrati nello spazio sotto la foto
+  g.textAlign = 'center';
+  const cx = x + w / 2;
+  const ty = y + row.photoH + DIV + Math.round((row.textH - cd.tx.h) / 2);
+  cd.tx.parts.forEach(p => drawBlock(p.b, cx, ty + p.y + Math.round(p.b.size * 0.9), p.color));
+  const bw = hl ? 6 : 3;
+  g.strokeStyle = YELLOW; g.lineWidth = bw;
+  g.strokeRect(x + bw / 2, y + bw / 2, w - bw, h - bw);
+}
+
+function draw(L){
+  g.fillStyle = PURPLE;
+  g.fillRect(0, 0, W, cv.height);
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  g.textAlign = 'center';
+  g.textBaseline = 'alphabetic';
+
+  // logo
+  const lcx = W / 2;
+  if(logoReady){
+    g.save();
+    g.beginPath(); g.arc(lcx, LOGO_CY, LOGO_R, 0, Math.PI * 2); g.clip();
+    g.drawImage(logoImg, lcx - LOGO_R, LOGO_CY - LOGO_R, LOGO_R * 2, LOGO_R * 2);
+    g.restore();
+  }
+  g.beginPath(); g.arc(lcx, LOGO_CY, LOGO_R, 0, Math.PI * 2);
+  g.lineWidth = 4; g.strokeStyle = 'rgba(245,245,247,0.85)'; g.stroke();
+
+  if(L.title) drawBlock(L.title.b, W / 2, L.title.y, YELLOW);
+  if(L.rule){ g.fillStyle = YELLOW; g.fillRect(W / 2 - 70, L.rule, 140, 6); }
+
+  g.textAlign = 'center';
+  L.rows.forEach(row => row.cards.forEach(cd => drawPrizeCard(cd, row)));
+
+  g.textAlign = 'center';
+  if(L.note) drawBlock(L.note.b, W / 2, L.note.y, LILAC);
+  if(L.sede){
+    g.fillStyle = YELLOW; g.font = '800 22px ' + FONT;
+    g.fillText('SEDE', W / 2, L.sedeHead);
+    drawBlock(L.sede.b, W / 2, L.sede.y, WHITE);
+  }
+}
+
+/* formato Instagram 4:5: si usano igFrame / igNote / igShow del primo script */
+
+function render(){
+  const L = computeLayout();                    // prima si misura...
+  const H = Math.max(500, Math.round(L.end + BOTTOM_PAD));
+  if(cv.height !== H) cv.height = H;            // ...poi si ridimensiona (azzera la tela) e si disegna
+  draw(L);
+  igShow(cv);
+}
+let rq = 0;
+function requestRender(){
+  if(rq) return;
+  const run = () => { rq = 0; render(); };
+  rq = window.requestAnimationFrame ? window.requestAnimationFrame(run) : setTimeout(run, 16);
+}
+
+/* ---------- foto ---------- */
+// legge la foto scelta, la riduce e la tiene in una tela (l'orientamento EXIF lo applica il browser)
+function readPhoto(file, done, say){
+  if(file.type && file.type.indexOf('image/') !== 0){ say('Il file scelto non è un\'immagine.', true); return; }
+  say('Carico la foto…', false);
+  const reader = new FileReader();
+  reader.onerror = () => say('Non riesco a leggere la foto. Riprova.', true);
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const w0 = img.naturalWidth, h0 = img.naturalHeight;
+      if(!w0 || !h0){ say('Foto non valida. Prova con un\'altra.', true); return; }
+      const k = Math.min(1, PHOTO_MAX / Math.max(w0, h0));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w0 * k));
+      c.height = Math.max(1, Math.round(h0 * k));
+      const t = c.getContext('2d');
+      t.imageSmoothingQuality = 'high';
+      t.drawImage(img, 0, 0, c.width, c.height);
+      say('', false);
+      done(c);
+    };
+    img.onerror = () => say('Non riesco ad aprire questa foto. Prova con una JPG o PNG.', true);
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+/* ---------- modulo ---------- */
+const rowsById = new Map();
+
+function drawThumb(it, c){
+  const t = c.getContext('2d');
+  const w = c.width, h = c.height;
+  t.fillStyle = PURPLE;
+  t.fillRect(0, 0, w, h);
+  const ph = it.photo;
+  if(ph){
+    t.imageSmoothingQuality = 'high';
+    paintPhoto(t, ph, it.fit, 0, 0, w, h, 4);
+  } else {
+    drawTrophy(t, w * 0.46, h / 2 + 2, h * 0.52, YELLOW, 4);
+    // "+" = tocca per aggiungere la foto
+    const bx = w - 21, by = h - 21;
+    t.fillStyle = YELLOW;
+    t.beginPath(); t.arc(bx, by, 15, 0, Math.PI * 2); t.fill();
+    t.strokeStyle = '#0B0C10'; t.lineWidth = 4; t.lineCap = 'round';
+    t.beginPath(); t.moveTo(bx - 7, by); t.lineTo(bx + 7, by); t.moveTo(bx, by - 7); t.lineTo(bx, by + 7); t.stroke();
+  }
+}
+
+function updateRow(it, row){
+  drawThumb(it, row.querySelector('.thumb canvas'));
+  row.classList.toggle('hl', !!it.hl);
+  row.querySelector('.item-body [data-act="pick"]').textContent = it.photo ? 'Cambia foto' : 'Scegli foto';
+  row.querySelector('[data-act="clearphoto"]').hidden = !it.photo;
+}
+
+function updateAddBtn(){
+  const full = state.items.length >= MAX_ITEMS;
+  const btn = $('premiAdd');
+  btn.disabled = full;
+  btn.textContent = full ? 'Massimo 8 premi' : '+ Aggiungi premio';
+}
+function updateMoveButtons(){
+  const n = state.items.length;
+  state.items.forEach((it, i) => {
+    const row = rowsById.get(it.id);
+    if(!row) return;
+    row.querySelector('[data-act="up"]').disabled = i === 0;
+    row.querySelector('[data-act="down"]').disabled = i === n - 1;
+  });
+}
+
+function moveItem(it, dir){
+  const i = state.items.indexOf(it);
+  const j = i + dir;
+  if(i < 0 || j < 0 || j >= state.items.length) return;
+  state.items.splice(i, 1);
+  state.items.splice(j, 0, it);
+  state.items.forEach(x => { const r = rowsById.get(x.id); if(r) $('premiItems').appendChild(r); });
+  updateMoveButtons();
+  requestRender();
+  try{ rowsById.get(it.id).scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }catch(e){}
+}
+function removeItem(it){
+  state.items = state.items.filter(x => x !== it);
+  const row = rowsById.get(it.id);
+  if(row) row.remove();
+  rowsById.delete(it.id);
+  updateAddBtn();
+  updateMoveButtons();
+  requestRender();
+}
+
+/* le caselle di testo si allungano da sole mentre scrivi (fino a un massimo, poi scorrono) */
+const GROW_MAX = 360;
+function grow(el){
+  if(!el || !el.offsetParent) return;          // nascosta: si ricalcola quando compare
+  el.style.height = 'auto';
+  const need = el.scrollHeight + (el.offsetHeight - el.clientHeight);
+  el.style.height = Math.min(need, GROW_MAX) + 'px';
+  el.style.overflowY = need > GROW_MAX ? 'auto' : 'hidden';
+}
+function growAll(){ document.querySelectorAll('#secPremi textarea').forEach(grow); }
+let growRaf = 0;
+window.addEventListener('resize', () => { cancelAnimationFrame(growRaf); growRaf = requestAnimationFrame(growAll); });
+
+function addItemRow(it){
+  const id = it.id;
+  const row = document.createElement('div');
+  row.className = 'item';
+  row.innerHTML =
+    '<div class="item-head">' +
+      '<button type="button" class="thumb" data-act="pick" aria-label="Scegli la foto del premio"><canvas width="108" height="92" aria-hidden="true"></canvas></button>' +
+      '<textarea class="tbox" id="l' + id + '" rows="2" maxlength="' + LIM.label + '" placeholder="Titolo, es. 1° POSTO" aria-label="Titolo del premio"></textarea>' +
+      '<button type="button" class="chev-btn" data-act="toggle" aria-expanded="false" aria-label="Altre opzioni del premio"><span class="chev"></span></button>' +
+    '</div>' +
+    '<input type="file" id="p' + id + '" accept="image/*" hidden>' +
+    '<p class="hint msg" hidden></p>' +
+    '<div class="item-body" hidden>' +
+      '<div class="field"><label class="txt" for="n' + id + '">Premio (facoltativo)</label>' +
+        '<textarea id="n' + id + '" rows="2" maxlength="' + LIM.name + '" placeholder="es. Buono da 20€"></textarea>' +
+        '<p class="hint">Compare in bianco sotto il titolo.</p></div>' +
+      '<div class="field"><label class="txt" for="s' + id + '">Dettaglio (facoltativo)</label>' +
+        '<textarea id="s' + id + '" rows="2" maxlength="' + LIM.detail + '" placeholder="es. + gadget omaggio"></textarea></div>' +
+      '<div class="field"><span class="txt">Foto del premio</span>' +
+        '<div class="photo-row">' +
+          '<button type="button" class="btn photo" data-act="pick">Scegli foto</button>' +
+          '<button type="button" class="btn ghost" data-act="clearphoto" hidden>Togli foto</button>' +
+        '</div></div>' +
+      '<div class="field"><label class="txt" for="f' + id + '">Foto nel riquadro</label>' +
+        '<select id="f' + id + '">' +
+          '<option value="contain">Mostra la foto intera (nessun taglio)</option>' +
+          '<option value="cover">Riempi il riquadro (taglia i bordi)</option>' +
+          '<option value="top">Riempi, tieni la parte alta (taglia)</option>' +
+        '</select>' +
+        '<p class="hint">«Mostra la foto intera» non taglia nulla; le altre due scelte riempiono il riquadro e ne tagliano i bordi.</p>' +
+      '</div>' +
+      '<label class="check"><input type="checkbox" id="h' + id + '"><span>Metti in evidenza (cornice spessa)</span></label>' +
+      '<div class="move-row">' +
+        '<button type="button" class="btn ghost" data-act="up">↑ Sposta su</button>' +
+        '<button type="button" class="btn ghost" data-act="down">↓ Sposta giù</button>' +
+      '</div>' +
+      '<button type="button" class="btn danger" data-act="remove">Rimuovi premio</button>' +
+    '</div>';
+
+  const q = sel => row.querySelector(sel);
+  const fLabel = q('#l' + id), fName = q('#n' + id), fDet = q('#s' + id);
+  const fFile = q('#p' + id), fFit = q('#f' + id), fHl = q('#h' + id);
+  const body = q('.item-body'), msg = q('.msg');
+  fLabel.value = it.label;
+  fName.value = it.name;
+  fDet.value = it.detail;
+  fFit.value = it.fit;
+  fHl.checked = !!it.hl;
+
+  const refresh = () => { updateRow(it, row); requestRender(); };
+  const say = (m, err) => { msg.textContent = m || ''; msg.hidden = !m; msg.classList.toggle('err', !!err); };
+
+  fLabel.addEventListener('input', () => { it.label = fLabel.value; grow(fLabel); requestRender(); });
+  fName.addEventListener('input', () => { it.name = fName.value; grow(fName); requestRender(); });
+  fDet.addEventListener('input', () => { it.detail = fDet.value; grow(fDet); requestRender(); });
+  fFit.addEventListener('change', () => { it.fit = fFit.value; refresh(); });
+  fHl.addEventListener('change', () => { it.hl = fHl.checked; refresh(); });
+  fFile.addEventListener('change', () => {
+    const file = fFile.files && fFile.files[0];
+    if(!file) return;
+    readPhoto(file, canvas => { it.photo = canvas; refresh(); }, say);
+    try{ fFile.value = ''; }catch(e){}
+  });
+  row.addEventListener('click', e => {
+    const b = e.target && e.target.closest ? e.target.closest('button[data-act]') : null;
+    if(!b || b.disabled) return;
+    const act = b.getAttribute('data-act');
+    if(act === 'pick') fFile.click();
+    else if(act === 'toggle'){
+      const open = body.hidden;
+      body.hidden = !open;
+      row.classList.toggle('open', open);
+      b.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if(open){ grow(fName); grow(fDet); }
+    }
+    else if(act === 'clearphoto'){ it.photo = null; say('', false); refresh(); }
+    else if(act === 'up') moveItem(it, -1);
+    else if(act === 'down') moveItem(it, 1);
+    else if(act === 'remove') removeItem(it);
+  });
+
+  rowsById.set(id, row);
+  updateRow(it, row);
+  $('premiItems').appendChild(row);
+  grow(fLabel);
+  return row;
+}
+
+$('premiAdd').addEventListener('click', () => {
+  if(state.items.length >= MAX_ITEMS) return;
+  const nums = state.items.filter(x => /^\s*\d+\s*[°º]/.test(x.label)).length;
+  const it = mk((nums + 1) + '° POSTO', false);
+  state.items.push(it);
+  const row = addItemRow(it);
+  updateAddBtn();
+  updateMoveButtons();
+  requestRender();
+  try{ row.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }catch(e){}
+});
+
+$('premiTitle').addEventListener('input', e => { state.title = e.target.value; grow(e.target); requestRender(); });
+$('premiNote').addEventListener('input', e => { state.note = e.target.value; grow(e.target); requestRender(); });
+$('premiSede').addEventListener('input', e => { state.sede = e.target.value; grow(e.target); requestRender(); });
+$('premiJump').addEventListener('click', () => {
+  try{ $('premiPreview').scrollIntoView({ behavior: 'smooth', block: 'start' }); }catch(e){ $('premiPreview').scrollIntoView(); }
+});
+
+/* ---------- scarico ---------- */
+let statusTimer = 0;
+function setStatus(msg){
+  $('premiStatus').textContent = msg || '';
+  clearTimeout(statusTimer);
+  if(msg) statusTimer = setTimeout(() => { $('premiStatus').textContent = ''; }, 6000);
+}
+function showFallback(){
+  try{
+    $('premiFbImg').src = cv.toDataURL('image/png');
+    $('premiFb').hidden = false;
+    setStatus('Se il download non parte: tieni premuta l\'immagine qui sotto e scegli “Salva immagine”.');
+    $('premiFb').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }catch(e){
+    setStatus('Non riesco a creare l\'immagine. Riprova.');
+  }
+}
+
+$('premiDownload').addEventListener('click', async () => {
+  render();                                   // l'immagine scaricata è sempre quella aggiornata
+  const filename = 'locandina_premi.png';
+  const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+  if(!blob){ showFallback(); return; }
+  if(ssSalva(filename, blob)) setStatus('Locandina salvata.');
+  else showFallback();
+});
+
+/* scarico insieme alla locandina del torneo (vedi POSTERS nel primo script) */
+POSTERS.push({
+  file: () => 'locandina_premi.png',
+  blob: () => { render(); return new Promise(res => cv.toBlob(res, 'image/png')); }
+});
+
+/* ---------- avvio ---------- */
+$('premiTitle').maxLength = LIM.title;
+$('premiNote').maxLength = LIM.note;
+$('premiSede').maxLength = LIM.sede;
+$('premiTitle').value = state.title;
+$('premiNote').value = state.note;
+$('premiSede').value = state.sede;
+state.items.forEach(it => addItemRow(it));
+growAll();
+updateAddBtn();
+updateMoveButtons();
+render();
+})();
+</script>
+<script>
+(function(){
+'use strict';
+const btn = document.getElementById('dlBoth'), st = document.getElementById('bothStatus');
+let busy = false, timer = 0;
+function say(m){
+  st.textContent = m || '';
+  clearTimeout(timer);
+  if(m) timer = setTimeout(() => { st.textContent = ''; }, 8000);
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+btn.addEventListener('click', async () => {
+  if(busy) return;
+  busy = true; btn.disabled = true;
+  try{
+    say('Preparo le due locandine…');
+    const files = [];
+    for(const p of POSTERS){
+      const blob = await p.blob();
+      if(!blob){ say('Non riesco a creare una delle immagini. Riprova.'); return; }
+      files.push({ name: p.file(), blob: blob });
+    }
+    let ok = true;
+    for(let i = 0; i < files.length; i++){
+      if(i) await wait(400);                      // una pausa tra i due scarichi, per non farli scartare dal browser
+      if(!ssSalva(files[i].name, files[i].blob)) ok = false;
+    }
+    say(ok ? 'Salvate ' + files.length + ' locandine: torneo e premi.' : 'Una locandina non si è scaricata: usa il pulsante sotto la sua anteprima.');
+  }catch(e){
+    say('Non riesco a scaricare le locandine: usa i pulsanti sotto le anteprime.');
+  }finally{
+    busy = false; btn.disabled = false;
+  }
+});
+})();
 </script>
 </body>
 </html>

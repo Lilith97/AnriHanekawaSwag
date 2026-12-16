@@ -1,6 +1,6 @@
 // Saint Shields — Strumenti: funzionamento offline.
 // Se aggiungi o togli file dal sito, aggiorna l'elenco FILES e aumenta VERSION.
-const VERSION = 'v14';
+const VERSION = 'v15';
 const CACHE = 'saint-shields-' + VERSION;
 const FILES = [
   "./",
@@ -17,7 +17,6 @@ const FILES = [
   "locandina-gioco-libero-senza-box.html",
   "locandina-appuntamenti-mese.html",
   "locandina-torneo-3on3.html",
-  "locandina-premi.html",
   "locandina-regole-custom.html",
   "classifica-lega.html",
   "locandina-reclutamento.html",

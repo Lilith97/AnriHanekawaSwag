@@ -560,12 +560,12 @@ function parseStandings(rows){
     players.push({ name: nm, total: total, tp: tp, pos: 0 });
   }
   const mb = /migliori\s*(\d+)/.exec(head[cols.tot]);
-  // sopra le intestazioni il file indica se e' attiva l'opzione «migliori N solo con almeno M tappe»
+  // sopra le intestazioni il file indica se e' attiva l'opzione «migliori N solo con almeno M tappe» (o «solo con tutte le M tappe»)
   let rule = null;
   for(let r = 0; r < hr && !rule; r++){
     Array.from(rows[r] || []).forEach(c => {
-      const m = /migliori\s*(\d+)\s*solo\s*con\s*almeno\s*(\d+)\s*tappe/i.exec(String(c == null ? '' : c));
-      if(m && !rule) rule = { best: parseInt(m[1], 10), min: parseInt(m[2], 10) };
+      const m = /migliori\s*(\d+)\s*solo\s*con\s*(?:almeno\s*(\d+)|tutte\s*le\s*(\d+))\s*tappe/i.exec(String(c == null ? '' : c));
+      if(m && !rule) rule = { best: parseInt(m[1], 10), min: parseInt(m[2] || m[3], 10), all: !m[2] };
     });
   }
   return {
@@ -574,6 +574,7 @@ function parseStandings(rows){
     played: cols.tappe.filter((c, j) => players.some(p => p.tp[j] != null && p.tp[j] !== 0)).length,
     best: mb ? parseInt(mb[1], 10) : (rule ? rule.best : 0),
     minTappe: rule ? rule.min : 0,
+    minAll: rule ? rule.all : false,
     valuesMissing: !players.length && named > 0
   };
 }
@@ -905,7 +906,10 @@ function noteBlock(){
 function autoNote(st){
   if(!st.best) return '';
   const su = st.tappe ? ' su ' + st.tappe + ' tappe' : '';
-  if(st.minTappe) return 'Conta la somma dei migliori ' + st.best + ' risultati' + su + ' per chi ha giocato almeno ' + st.minTappe + ' tappe; per gli altri contano tutte le tappe giocate.';
+  if(st.minTappe){
+    const chi = 'ha giocato ' + ((st.minAll || (st.tappe && st.minTappe >= st.tappe)) ? 'tutte le ' : 'almeno ') + st.minTappe + ' tappe';
+    return 'Conta la somma dei migliori ' + st.best + ' risultati' + su + ' per chi ' + chi + '; per gli altri contano tutte le tappe giocate.';
+  }
   return 'Conta la somma dei migliori ' + st.best + ' risultati' + su + '.';
 }
 
