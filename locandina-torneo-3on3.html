@@ -86,6 +86,7 @@ function ssSalva(nome, dati){
   .ban-row .ban-del{width:44px;height:46px;padding:0;background:transparent;color:#ff8a8a;border:1px solid #5a3a40;border-radius:4px;font-size:24px;font-weight:400;line-height:1;}
   .ban-add{background:transparent;color:var(--text);border:1px dashed #5a5c6e;margin-top:0;}
   .ban-add[disabled]{opacity:.5;cursor:default;}
+  .ap-clear{background:transparent;color:var(--text);border:1px dashed #5a5c6e;margin-top:0;}
   #banPrev{margin-top:18px;}
   /* schermo grande: la locandina (ora anche più alta) si riduce per stare nella finestra, senza deformarsi */
   @media(min-width:860px){
@@ -176,7 +177,7 @@ function ssSalva(nome, dati){
 
   <section class="sec" id="secTorneo" aria-labelledby="hTorneo">
     <h2 class="sec-h" id="hTorneo">Locandina torneo</h2>
-    <p class="sec-p">Scegli il formato, imposta data, orario e quota, scarica la locandina pronta da postare.</p>
+    <p class="sec-p">Scegli il formato, imposta data, orario, apertura iscrizioni e quota, scarica la locandina pronta da postare.</p>
     <button type="button" class="btn jump" id="torneoJump">Vai all'anteprima ↓</button>
     <div class="grid">
       <div class="form-col">
@@ -203,6 +204,23 @@ function ssSalva(nome, dati){
               <input type="time" id="oraA" value="01:00">
             </div>
           </div>
+        </fieldset>
+        <fieldset>
+          <legend>Apertura iscrizioni</legend>
+          <div class="field">
+            <div class="row2">
+              <div>
+                <label class="txt" for="apData">Data</label>
+                <input type="date" id="apData">
+              </div>
+              <div>
+                <label class="txt" for="apOra">Ora</label>
+                <input type="time" id="apOra">
+              </div>
+            </div>
+            <p class="hint">Facoltativa: sulla locandina compare solo se scegli la data e/o l'ora.</p>
+          </div>
+          <button type="button" class="ap-clear" id="apClear" hidden>Cancella data e ora</button>
         </fieldset>
         <fieldset>
           <legend>Quota di iscrizione</legend>
@@ -396,9 +414,18 @@ function fmtTime(a, b){
   if(ok(b)) return 'FINO ALLE ' + b;
   return '';
 }
+// apertura iscrizioni: "LUNEDÌ 5 OTTOBRE · ORE 18:00" (anche solo la data o solo l'ora; vuoto se non c'è nulla)
+function fmtApertura(d, o){
+  const ds = fmtDate(d);
+  const os = /^\d{2}:\d{2}$/.test(o || '') ? 'ORE ' + o : '';
+  return ds && os ? ds + ' · ' + os : (ds || os);
+}
 const dataEl = document.getElementById('dataInput');
 const daEl = document.getElementById('oraDa');
 const aEl = document.getElementById('oraA');
+const apDataEl = document.getElementById('apData');
+const apOraEl = document.getElementById('apOra');
+const apClearEl = document.getElementById('apClear');
 dataEl.value = nextThursday();
 function bindField(el, key){
   const f = () => { state[key] = el.value; render(); };
@@ -434,6 +461,7 @@ function fmtInfo(){ return FORMATI.find(f => f.v === state.formato) || FORMATI[0
 
 const prezzoEl = document.getElementById('prezzoNum');
 const state = { formato: formatoEl.value, data: dataEl.value, da: daEl.value, a: aEl.value, prezzo: prezzoEl.value,
+                apData: apDataEl.value, apOra: apOraEl.value,
                 banOn: false, banText: '', banItems: [], banFit: 'contain' };
 
 formatoEl.addEventListener('change', () => { state.formato = formatoEl.value; render(); });
@@ -441,6 +469,18 @@ bindField(dataEl, 'data');
 bindField(daEl, 'da');
 bindField(aEl, 'a');
 bindField(prezzoEl, 'prezzo');
+bindField(apDataEl, 'apData');
+bindField(apOraEl, 'apOra');
+// il pulsante «Cancella data e ora» compare solo quando c'è qualcosa da cancellare (sul telefono il selettore non sempre permette di svuotare)
+function syncApClear(){ apClearEl.hidden = !(apDataEl.value || apOraEl.value); }
+['input', 'change'].forEach(ev => { apDataEl.addEventListener(ev, syncApClear); apOraEl.addEventListener(ev, syncApClear); });
+apClearEl.addEventListener('click', () => {
+  apDataEl.value = ''; apOraEl.value = '';
+  state.apData = ''; state.apOra = '';
+  syncApClear();
+  render();
+});
+syncApClear();
 
 const logoImg = new Image();
 let ready = {logo:false};
@@ -896,6 +936,19 @@ function drawPoster(){
     boxed = true;
   }
   y += boxed ? 64 : (dateStr || timeStr ? 36 : 0);
+
+  // apertura iscrizioni (facoltativa: solo se è stata scelta la data e/o l'ora)
+  const apStr = fmtApertura(state.apData, state.apOra);
+  if(apStr){
+    ctx.fillStyle = YELLOW;
+    ctx.font = `800 22px ${FONT}`;
+    ctx.fillText('APERTURA ISCRIZIONI', W/2, y);
+    y += 46;
+    ctx.fillStyle = '#F5F5F7';
+    fit(apStr, 800, 34, 20, W-80);
+    ctx.fillText(apStr, W/2, y);
+    y += price ? 80 : 64;
+  }
 
   if(price){
     const quota = 'QUOTA: ' + price;
