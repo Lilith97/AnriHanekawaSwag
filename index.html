@@ -58,6 +58,11 @@ img{max-width:100%}
     color:var(--accent); margin:28px 0 10px; padding-left:2px;
   }
   .group-label:first-of-type{margin-top:0;}
+  .sub-label{
+    font-family:"Oswald",-apple-system,Arial,sans-serif;
+    font-size:11.5px; font-weight:600; letter-spacing:0.12em; text-transform:uppercase;
+    color:var(--muted); margin:10px 0 0; padding-left:2px;
+  }
 
   .stack{display:flex; flex-direction:column; gap:10px;}
 
@@ -123,58 +128,8 @@ img{max-width:100%}
     </div>
   </header>
 
-  <div class="group-label">Locandine tappe</div>
+  <div class="group-label">Lega</div>
   <div class="stack">
-    <a class="card" href="locandina-tappa.html">
-      <div class="card-body">
-        <p class="card-title">Locandina tappa</p>
-        <p class="card-desc">Tappa di Lega N° / Season, formato del side event (3on3, a squadre, tag team…), data e orario a selezione.</p>
-      </div>
-      <div class="arrow">→</div>
-    </a>
-    <a class="card" href="locandina-gioco-libero.html">
-      <div class="card-body">
-        <p class="card-title">Locandina gioco libero</p>
-        <p class="card-desc">Con il box "+ torneo tappa di lega al raggiungimento di 8 o più giocatori" e il formato del side event.</p>
-      </div>
-      <div class="arrow">→</div>
-    </a>
-    <a class="card" href="locandina-gioco-libero-senza-box.html">
-      <div class="card-body">
-        <p class="card-title">Locandina gioco libero (senza box)</p>
-        <p class="card-desc">Stessa locandina, senza il riquadro torneo/tappa di lega.</p>
-      </div>
-      <div class="arrow">→</div>
-    </a>
-  </div>
-
-  <div class="group-label">Calendario</div>
-  <div class="stack">
-    <a class="card" href="locandina-appuntamenti-mese.html">
-      <div class="card-body">
-        <p class="card-title">Locandina appuntamenti del mese</p>
-        <p class="card-desc">Tutti gli appuntamenti del mese in una locandina: scegli date e orari, scrivi i titoli.</p>
-      </div>
-      <div class="arrow">→</div>
-    </a>
-  </div>
-
-  <div class="group-label">Tornei</div>
-  <div class="stack">
-    <a class="card" href="locandina-torneo-3on3.html">
-      <div class="card-body">
-        <p class="card-title">Locandine torneo e premi</p>
-        <p class="card-desc">Torneo: formato (3on3, a squadre, tag team, solo CX / UX / BX, stock, blade a punteggio, 4 pick ban 1, counter battle, thematic deck battle, con penalità, random pick, random extraction), data, orario e quota. Premi: 1°, 2°, 3°, 4° posto e Swiss King, con la foto di ogni premio. Si scaricano insieme o una alla volta.</p>
-      </div>
-      <div class="arrow">→</div>
-    </a>
-    <a class="card" href="locandina-regole-custom.html">
-      <div class="card-body">
-        <p class="card-title">Regole torneo custom</p>
-        <p class="card-desc">Titolo, formato a tendina, regole in elenco puntato e immagini di esempio.</p>
-      </div>
-      <div class="arrow">→</div>
-    </a>
     <a class="card" href="classifica-lega.html">
       <div class="card-body">
         <p class="card-title">Classifica lega</p>
@@ -182,10 +137,14 @@ img{max-width:100%}
       </div>
       <div class="arrow">→</div>
     </a>
-  </div>
-
-  <div class="group-label">Excel della lega</div>
-  <div class="stack">
+    <a class="card" href="locandina-tappa.html">
+      <div class="card-body">
+        <p class="card-title">Locandina tappa</p>
+        <p class="card-desc">Tappa di Lega N° / Season, formato del side event (3on3, a squadre, tag team…), data e orario a selezione.</p>
+      </div>
+      <div class="arrow">→</div>
+    </a>
+    <div class="sub-label">Excel della lega</div>
     <a class="card" href="lega-beyblade-x.xlsx" download="Lega Beyblade X.xlsx" type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
       <div class="card-body">
         <p class="card-title">Lega completa (4 classifiche)</p>
@@ -223,23 +182,59 @@ img{max-width:100%}
     </a>
   </div>
 
+  <div class="group-label">Gioco libero</div>
+  <div class="stack">
+    <a class="card" href="locandina-gioco-libero.html">
+      <div class="card-body">
+        <p class="card-title">Locandina gioco libero</p>
+        <p class="card-desc">Con il box "+ torneo tappa di lega al raggiungimento di 8 o più giocatori" e il formato del side event.</p>
+      </div>
+      <div class="arrow">→</div>
+    </a>
+    <a class="card" href="locandina-gioco-libero-senza-box.html">
+      <div class="card-body">
+        <p class="card-title">Locandina gioco libero (senza box)</p>
+        <p class="card-desc">Stessa locandina, senza il riquadro torneo/tappa di lega.</p>
+      </div>
+      <div class="arrow">→</div>
+    </a>
+  </div>
+
+  <div class="group-label">Calendario</div>
+  <div class="stack">
+    <a class="card" href="locandina-appuntamenti-mese.html">
+      <div class="card-body">
+        <p class="card-title">Locandina appuntamenti del mese</p>
+        <p class="card-desc">Tutti gli appuntamenti del mese in una locandina: scegli date e orari, scrivi i titoli.</p>
+      </div>
+      <div class="arrow">→</div>
+    </a>
+  </div>
+
+  <div class="group-label">Tornei</div>
+  <div class="stack">
+    <a class="card" href="locandina-torneo-3on3.html">
+      <div class="card-body">
+        <p class="card-title">Locandine torneo, premi e regole</p>
+        <p class="card-desc">Torneo: formato (3on3, a squadre, tag team, solo CX / UX / BX, stock, blade a punteggio, 4 pick ban 1, counter battle, thematic deck battle, con penalità, random pick, random extraction), data, orario e quota. Premi: 1°, 2°, 3°, 4° posto e Swiss King, con la foto di ogni premio. Regole custom: titolo, formato, regole in elenco puntato e immagini di esempio. Si scaricano insieme (a scelta) o una alla volta.</p>
+      </div>
+      <div class="arrow">→</div>
+    </a>
+    <a class="card" href="post-finalista-beyblade.html">
+      <div class="card-body">
+        <p class="card-title">Post finalista</p>
+        <p class="card-desc">Foto giocatore, 3 bey con combo e posizionamento finale.</p>
+      </div>
+      <div class="arrow">→</div>
+    </a>
+  </div>
+
   <div class="group-label">Reclutamento</div>
   <div class="stack">
     <a class="card" href="locandina-reclutamento.html">
       <div class="card-body">
         <p class="card-title">Locandina reclutamento</p>
         <p class="card-desc">QR per club, community WhatsApp e Instagram, più sede.</p>
-      </div>
-      <div class="arrow">→</div>
-    </a>
-  </div>
-
-  <div class="group-label">Post Instagram</div>
-  <div class="stack">
-    <a class="card" href="post-finalista-beyblade.html">
-      <div class="card-body">
-        <p class="card-title">Post finalista</p>
-        <p class="card-desc">Foto giocatore, 3 bey con combo e posizionamento finale.</p>
       </div>
       <div class="arrow">→</div>
     </a>
