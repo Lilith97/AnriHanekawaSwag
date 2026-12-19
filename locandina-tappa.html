@@ -98,7 +98,7 @@ function ssSalva(nome, dati){
 <div class="wrap">
   <header>
     <h1>Locandina tappa</h1>
-    <p>Scegli tappa e formato del side event, imposta data e orario, scarica la locandina pronta da postare.</p>
+    <p>Scegli tappa e formato giocato, imposta data e orario, scarica la locandina pronta da postare.</p>
   </header>
   <div class="grid">
     <div class="form-col">
@@ -111,9 +111,9 @@ function ssSalva(nome, dati){
         </div>
       </fieldset>
       <fieldset>
-        <legend>Side event</legend>
+        <legend>Formato giocato</legend>
         <div class="field">
-          <label class="txt" for="formatoSel">Formato del side event</label>
+          <label class="txt" for="formatoSel">Scegli il formato</label>
           <select id="formatoSel"></select>
         </div>
       </fieldset>
@@ -234,23 +234,23 @@ function bindField(el, key){
   el.addEventListener('change', f);
 }
 
-// formati del side event: la seconda riga del riquadro «A SEGUIRE SIDE EVENT» è «FORMATO» + il nome scelto
+// formati giocati: nel riquadro «FORMATO GIOCATO:» la seconda riga è il nome scelto
 const FORMATI = [
-  { v:'standard', label:'Torneo standard 3on3',     box:'FORMATO 3ON3' },
-  { v:'squadre',  label:'Torneo a squadre',         box:'FORMATO A SQUADRE' },
-  { v:'tagteam',  label:'Torneo tag team',          box:'FORMATO TAG TEAM' },
-  { v:'cx',       label:'Torneo solo CX',           box:'FORMATO SOLO CX' },
-  { v:'ux',       label:'Torneo solo UX',           box:'FORMATO SOLO UX' },
-  { v:'bx',       label:'Torneo solo BX',           box:'FORMATO SOLO BX' },
-  { v:'bxuxcx',   label:'Torneo BX, UX, CX',        box:'FORMATO BX · UX · CX' },
-  { v:'stock',    label:'Torneo solo Stock',        box:'FORMATO SOLO STOCK' },
-  { v:'blade',    label:'Torneo Blade a punteggio', box:'FORMATO BLADE A PUNTEGGIO' },
-  { v:'pickban',  label:'Torneo 4 pick ban 1',      box:'FORMATO 4 PICK BAN 1' },
-  { v:'counter',  label:'Torneo Counter Battle',    box:'FORMATO COUNTER BATTLE' },
-  { v:'thematic', label:'Torneo Thematic Deck Battle', box:'FORMATO THEMATIC DECK BATTLE' },
-  { v:'penalita', label:'Torneo con penalità',      box:'FORMATO CON PENALITÀ' },
-  { v:'randpick', label:'Torneo Random Pick',       box:'FORMATO RANDOM PICK' },
-  { v:'randextr', label:'Torneo Random Extraction', box:'FORMATO RANDOM EXTRACTION' }
+  { v:'standard', label:'Torneo standard 3on3',     box:'3ON3' },
+  { v:'squadre',  label:'Torneo a squadre',         box:'A SQUADRE' },
+  { v:'tagteam',  label:'Torneo tag team',          box:'TAG TEAM' },
+  { v:'cx',       label:'Torneo solo CX',           box:'SOLO CX' },
+  { v:'ux',       label:'Torneo solo UX',           box:'SOLO UX' },
+  { v:'bx',       label:'Torneo solo BX',           box:'SOLO BX' },
+  { v:'bxuxcx',   label:'Torneo BX, UX, CX',        box:'BX · UX · CX' },
+  { v:'stock',    label:'Torneo solo Stock',        box:'SOLO STOCK' },
+  { v:'blade',    label:'Torneo Blade a punteggio', box:'BLADE A PUNTEGGIO' },
+  { v:'pickban',  label:'Torneo 4 pick ban 1',      box:'4 PICK BAN 1' },
+  { v:'counter',  label:'Torneo Counter Battle',    box:'COUNTER BATTLE' },
+  { v:'thematic', label:'Torneo Thematic Deck Battle', box:'THEMATIC DECK BATTLE' },
+  { v:'penalita', label:'Torneo con penalità',      box:'CON PENALITÀ' },
+  { v:'randpick', label:'Torneo Random Pick',       box:'RANDOM PICK' },
+  { v:'randextr', label:'Torneo Random Extraction', box:'RANDOM EXTRACTION' }
 ];
 const formatoEl = document.getElementById('formatoSel');
 FORMATI.forEach(f => {
@@ -727,18 +727,25 @@ function drawPoster(){
     y += 56;
   }
 
-  // riquadro del side event: «A SEGUIRE SIDE EVENT» + «FORMATO <nome del formato scelto>»
+  // riquadro del formato giocato: «FORMATO GIOCATO:» + nome del formato scelto,
+  // sotto la riga «SIDE EVENT/FREE PLAY A CHI VUOLE RIMANERE POST TORNEO»
   {
-    const label = 'A SEGUIRE SIDE EVENT';
+    const label = 'FORMATO GIOCATO:';
     const fmt = fmtInfo().box;
+    const sub = 'SIDE EVENT/FREE PLAY A CHI VUOLE RIMANERE POST TORNEO';
     const padX = 40, padTop = 24, labelH = 30, gap = 10, fmtH = 48, padBottom = 24;
+    const sepGap = 22, subLineH = 32, subFont = '700 24px ' + FONT;
+    const innerMax = W - 160 - padX*2;
     ctx.font = '700 26px ' + FONT;
     const lw = ctx.measureText(label).width;
-    fit(fmt, 800, 40, 22, W - 160 - padX*2);
+    fit(fmt, 800, 40, 22, innerMax);
     const fmtFont = ctx.font;
     const fw = ctx.measureText(fmt).width;
-    const bw = Math.max(lw, fw) + padX*2;
-    const bh = padTop + labelH + gap + fmtH + padBottom;
+    const subLines = wrapLines(sub, innerMax, subFont);
+    let sw = 0;
+    subLines.forEach(l => { sw = Math.max(sw, ctx.measureText(l).width); });
+    const bw = Math.max(lw, fw, sw) + padX*2;
+    const bh = padTop + labelH + gap + fmtH + sepGap + 2 + sepGap + subLines.length*subLineH + padBottom;
     const bx = W/2 - bw/2, by = y;
     ctx.fillStyle = PURPLE;
     ctx.fillRect(bx, by, bw, bh);
@@ -752,6 +759,13 @@ function drawPoster(){
     ctx.fillStyle = YELLOW;
     ctx.font = fmtFont;
     ctx.fillText(fmt, W/2, by + padTop + labelH + gap + fmtH/2 + 2);
+    // linea di separazione e riga del dopo torneo
+    const sepY = by + padTop + labelH + gap + fmtH + sepGap;
+    ctx.fillStyle = 'rgba(255,222,0,0.45)';
+    ctx.fillRect(bx + padX, sepY, bw - padX*2, 2);
+    ctx.fillStyle = '#E4DCF2';
+    ctx.font = subFont;
+    subLines.forEach((l, i) => ctx.fillText(l, W/2, sepY + 2 + sepGap + subLineH/2 + i*subLineH + 1));
     ctx.textBaseline = 'alphabetic';
     y = by + bh;
   }

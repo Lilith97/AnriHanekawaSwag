@@ -294,11 +294,6 @@ function ssSalva(nome, dati){
             <textarea id="premiNote" rows="2" placeholder="es. I premi possono variare"></textarea>
             <p class="hint">Facoltativa: lascia vuoto per non mostrarla.</p>
           </div>
-          <div class="field">
-            <label class="txt" for="premiSede">Sede</label>
-            <textarea id="premiSede" rows="3"></textarea>
-            <p class="hint">Se una riga è lunga va a capo da sola. Svuota per togliere la sede.</p>
-          </div>
         </fieldset>
       </div>
 
@@ -1088,14 +1083,13 @@ const WHITE  = '#F5F5F7';
 const FONT   = '-apple-system, Arial, sans-serif';
 
 // limiti di caratteri delle caselle di testo (il testo lungo va a capo da solo sulla locandina)
-const LIM = { title: 100, label: 100, name: 160, detail: 240, note: 240, sede: 300 };
+const LIM = { title: 100, label: 100, name: 160, detail: 240, note: 240 };
 
 let nextId = 1;
 const mk = (label, hl) => ({ id: nextId++, label: label, name: '', detail: '', photo: null, fit: 'contain', hl: !!hl });
 const state = {
   title: 'PREMI IN PALIO',
   note:  '',
-  sede:  'Istituto Pio Negrone — Corso Milano 4\n27029 Vigevano (PV)',
   items: [ mk('1° POSTO', true), mk('2° POSTO'), mk('3° POSTO'), mk('4° POSTO'), mk('SWISS KING') ]
 };
 
@@ -1202,7 +1196,7 @@ function cardText(it, sp, maxW){
 
 function computeLayout(){
   g.textBaseline = 'alphabetic';
-  const L = { title: null, rule: 0, rows: [], note: null, sedeHead: 0, sede: null, end: 0 };
+  const L = { title: null, rule: 0, rows: [], note: null, end: 0 };
   let y = LOGO_CY + LOGO_R;                         // fondo del logo
   const tb = fitBlock(state.title.toUpperCase(), 800, 72, 34, W - 80, 3, 1.14);
   if(tb){
@@ -1237,15 +1231,6 @@ function computeLayout(){
     y += plan.length ? 64 : 20;
     L.note = { b: note, y: y };
     y += (note.lines.length - 1) * note.lh;
-    last = y;
-  }
-  const sede = fitBlock(state.sede, 600, 25, 17, W - 120, 5, 1.36);
-  if(sede){
-    y += note ? 66 : (plan.length ? 70 : 24);
-    L.sedeHead = y;
-    y += 32;
-    L.sede = { b: sede, y: y };
-    y += (sede.lines.length - 1) * sede.lh;
     last = y;
   }
   L.end = last;
@@ -1359,11 +1344,6 @@ function draw(L){
 
   g.textAlign = 'center';
   if(L.note) drawBlock(L.note.b, W / 2, L.note.y, LILAC);
-  if(L.sede){
-    g.fillStyle = YELLOW; g.font = '800 22px ' + FONT;
-    g.fillText('SEDE', W / 2, L.sedeHead);
-    drawBlock(L.sede.b, W / 2, L.sede.y, WHITE);
-  }
 }
 
 /* formato Instagram 4:5: si usano igFrame / igNote / igShow del primo script */
@@ -1592,7 +1572,6 @@ $('premiAdd').addEventListener('click', () => {
 
 $('premiTitle').addEventListener('input', e => { state.title = e.target.value; grow(e.target); requestRender(); });
 $('premiNote').addEventListener('input', e => { state.note = e.target.value; grow(e.target); requestRender(); });
-$('premiSede').addEventListener('input', e => { state.sede = e.target.value; grow(e.target); requestRender(); });
 $('premiJump').addEventListener('click', () => {
   try{ $('premiPreview').scrollIntoView({ behavior: 'smooth', block: 'start' }); }catch(e){ $('premiPreview').scrollIntoView(); }
 });
@@ -1634,10 +1613,8 @@ POSTERS.push({
 /* ---------- avvio ---------- */
 $('premiTitle').maxLength = LIM.title;
 $('premiNote').maxLength = LIM.note;
-$('premiSede').maxLength = LIM.sede;
 $('premiTitle').value = state.title;
 $('premiNote').value = state.note;
-$('premiSede').value = state.sede;
 state.items.forEach(it => addItemRow(it));
 growAll();
 updateAddBtn();

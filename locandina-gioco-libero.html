@@ -65,6 +65,9 @@ function ssSalva(nome, dati){
   canvas{width:100%;height:auto;display:block;background:#000;}
   button{width:100%;margin-top:16px;background:var(--accent2);color:#0B0C10;border:none;border-radius:4px;padding:14px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;}
   button:active{transform:scale(0.98);}
+  .opt-chk{display:flex;align-items:center;gap:12px;min-height:44px;margin:0 0 6px;font-size:14px;cursor:pointer;}
+  .opt-chk input{width:22px;height:22px;flex:none;margin:0;accent-color:var(--accent2);}
+  .hint{margin:6px 0 0;font-size:12px;color:var(--muted);line-height:1.4;}
 </style>
 </head>
 <body>
@@ -72,10 +75,16 @@ function ssSalva(nome, dati){
 <div class="wrap">
   <header>
     <h1>Locandina gioco libero</h1>
-    <p>Scegli il formato del side event, imposta data e orario, scarica la locandina pronta da postare.</p>
+    <p>Scegli se aggiungere la tappa di lega e il side event, imposta data e orario, scarica la locandina pronta da postare.</p>
   </header>
   <div class="grid">
     <div class="form-col">
+      <fieldset>
+        <legend>Tappa di lega</legend>
+        <label class="opt-chk"><input type="checkbox" id="legaA" autocomplete="off"><span>Più tappa di lega al raggiungimento di 8 o più giocatori</span></label>
+        <label class="opt-chk"><input type="checkbox" id="legaB" autocomplete="off"><span>Più tappa di lega al raggiungimento di 8 o più giocatori, se interessati</span></label>
+        <p class="hint">Le due scelte si escludono: la seconda è la prima con «se interessati» in più. Senza nessuna spunta (e senza side event) la locandina non ha il riquadro.</p>
+      </fieldset>
       <fieldset>
         <legend>Side event</legend>
         <div class="field">
@@ -112,7 +121,8 @@ const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 const W = cv.width;
 const MAXH = 1200;      // altezza di lavoro: la locandina viene poi ritagliata sull'ultimo testo
-const BOTTOM_PAD = 60;
+const BOTTOM_PAD = 60;          // con il riquadro
+const BOTTOM_PAD_PLAIN = 64;    // senza riquadro
 
 const PURPLE = '#5D3888';
 const YELLOW = '#FFDE00';
@@ -166,8 +176,9 @@ function bindField(el, key){
   el.addEventListener('change', f);
 }
 
-// formati del side event: la seconda riga del riquadro è «FORMATO» + il nome scelto
+// formati del side event: la seconda riga del riquadro è «FORMATO» + il nome scelto («Nessun side event»: niente riga)
 const FORMATI = [
+  { v:'nessuno',  label:'Nessun side event',        box:'' },
   { v:'standard', label:'Torneo standard 3on3',     box:'FORMATO 3ON3' },
   { v:'squadre',  label:'Torneo a squadre',         box:'FORMATO A SQUADRE' },
   { v:'tagteam',  label:'Torneo tag team',          box:'FORMATO TAG TEAM' },
@@ -190,9 +201,24 @@ FORMATI.forEach(f => {
   o.value = f.v; o.textContent = f.label;
   formatoEl.appendChild(o);
 });
-function fmtInfo(){ return FORMATI.find(f => f.v === state.formato) || FORMATI[0]; }
+function fmtInfo(){
+  const f = FORMATI.find(f => f.v === state.formato) || FORMATI[0];
+  return f.v === 'nessuno' ? null : f;
+}
 
-const state = { formato: formatoEl.value, data: dataEl.value, da: daEl.value, a: aEl.value };
+// tappa di lega: due caselle che si escludono (la seconda è la prima più «se interessati»)
+const legaAEl = document.getElementById('legaA');
+const legaBEl = document.getElementById('legaB');
+const LEGA_A = 'PIÙ TORNEO TAPPA DI LEGA AL RAGGIUNGIMENTO DI 8 O PIÙ GIOCATORI';
+const LEGA_B = LEGA_A + ', SE INTERESSATI';
+if(legaAEl.checked && legaBEl.checked) legaAEl.checked = false;   // il browser può ripristinare i campi dopo un ricaricamento
+function legaText(){ return state.legaB ? LEGA_B : (state.legaA ? LEGA_A : ''); }
+// il riquadro c'è solo se serve: riga della tappa di lega e/o side event
+function boxOn(){ return !!(legaText() || fmtInfo()); }
+
+const state = { formato: formatoEl.value, legaA: legaAEl.checked, legaB: legaBEl.checked, data: dataEl.value, da: daEl.value, a: aEl.value };
+legaAEl.addEventListener('change', () => { if(legaAEl.checked) legaBEl.checked = false; state.legaA = legaAEl.checked; state.legaB = legaBEl.checked; render(); });
+legaBEl.addEventListener('change', () => { if(legaBEl.checked) legaAEl.checked = false; state.legaA = legaAEl.checked; state.legaB = legaBEl.checked; render(); });
 bindField(formatoEl, 'formato');
 bindField(dataEl, 'data');
 bindField(daEl, 'da');
@@ -260,54 +286,67 @@ function drawPoster(){
     ctx.fillStyle = YELLOW;
     fit(timeStr, 800, 52, 28, W-80);
     ctx.fillText(timeStr, W/2, y);
-    y += 56;
+    y += boxOn() ? 56 : 70;
   }
 
-  const subText = 'PIÙ TORNEO TAPPA DI LEGA AL RAGGIUNGIMENTO DI 8 O PIÙ GIOCATORI';
-  const subFont = "800 27px -apple-system, Arial, sans-serif";
-  ctx.font = subFont;
-  const subMaxW = W-160;
-  const subLines = wrapLines(subText, subMaxW, subFont);
-  const padX = 28, padY = 18, lineH = 34;
-  let innerW = 0;
-  subLines.forEach(l=>{ innerW = Math.max(innerW, ctx.measureText(l).width); });
-  // side event: «A SEGUIRE SIDE EVENT» + «FORMATO <nome del formato scelto>», nello stesso riquadro
-  const seLabel = 'A SEGUIRE SIDE EVENT';
-  const seFmt = fmtInfo().box;
-  const seGap1 = 18, seGap2 = 18, seLabelH = 28, seGap3 = 8, seFmtH = 44;
-  ctx.font = '700 24px ' + FONT;
-  const seLabelW = ctx.measureText(seLabel).width;
-  fit(seFmt, 800, 38, 22, subMaxW);
-  const seFmtFont = ctx.font;
-  const seFmtW = ctx.measureText(seFmt).width;
-  innerW = Math.max(innerW, seLabelW, seFmtW);
-  const badgeW = innerW + padX*2;
-  const topH = padY + subLines.length*lineH;
-  const badgeH = topH + seGap1 + 2 + seGap2 + seLabelH + seGap3 + seFmtH + padY;
-  const badgeX = W/2-badgeW/2, badgeY = y;
-  ctx.fillStyle = PURPLE;
-  ctx.fillRect(badgeX, badgeY, badgeW, badgeH);
-  ctx.strokeStyle = YELLOW;
-  ctx.lineWidth = 3;
-  ctx.strokeRect(badgeX+1.5, badgeY+1.5, badgeW-3, badgeH-3);
-  ctx.fillStyle = YELLOW;
-  ctx.font = subFont;
-  ctx.textBaseline='alphabetic';
-  let sy = badgeY+padY+lineH-10;
-  subLines.forEach(l=>{ ctx.fillText(l, W/2, sy); sy += lineH; });
-  // linea di separazione
-  const dy = badgeY + topH + seGap1;
-  ctx.fillStyle = 'rgba(255,222,0,0.45)';
-  ctx.fillRect(badgeX + padX, dy, badgeW - padX*2, 2);
-  ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#E4DCF2';
-  ctx.font = '700 24px ' + FONT;
-  ctx.fillText(seLabel, W/2, dy + 2 + seGap2 + seLabelH/2 + 1);
-  ctx.fillStyle = YELLOW;
-  ctx.font = seFmtFont;
-  ctx.fillText(seFmt, W/2, dy + 2 + seGap2 + seLabelH + seGap3 + seFmtH/2 + 2);
-  ctx.textBaseline = 'alphabetic';
-  y = badgeY+badgeH+54;
+  // riquadro: riga della tappa di lega (se è spuntata una casella) e/o side event (se è scelto un formato)
+  const subText = legaText();
+  const fmtSel = fmtInfo();
+  if(subText || fmtSel){
+    const subFont = "800 27px -apple-system, Arial, sans-serif";
+    const subMaxW = W-160;
+    const padX = 28, padY = 18, lineH = 34;
+    const subLines = subText ? wrapLines(subText, subMaxW, subFont) : [];
+    let innerW = 0;
+    subLines.forEach(l=>{ innerW = Math.max(innerW, ctx.measureText(l).width); });
+    // side event: «A SEGUIRE SIDE EVENT» + «FORMATO <nome del formato scelto>», nello stesso riquadro
+    const seLabel = 'A SEGUIRE SIDE EVENT';
+    const seFmt = fmtSel ? fmtSel.box : '';
+    const seGap1 = 18, seGap2 = 18, seLabelH = 28, seGap3 = 8, seFmtH = 44;
+    let seFmtFont = '';
+    if(fmtSel){
+      ctx.font = '700 24px ' + FONT;
+      const seLabelW = ctx.measureText(seLabel).width;
+      fit(seFmt, 800, 38, 22, subMaxW);
+      seFmtFont = ctx.font;
+      innerW = Math.max(innerW, seLabelW, ctx.measureText(seFmt).width);
+    }
+    const badgeW = innerW + padX*2;
+    const topH = subLines.length ? padY + subLines.length*lineH : 0;
+    // inizio della parte del side event (rispetto al riquadro): sotto la linea di separazione se c'è anche la riga della tappa
+    const seTop = subLines.length ? topH + seGap1 + 2 + seGap2 : padY;
+    const badgeH = fmtSel ? seTop + seLabelH + seGap3 + seFmtH + padY : topH + 12;
+    const badgeX = W/2-badgeW/2, badgeY = y;
+    ctx.fillStyle = PURPLE;
+    ctx.fillRect(badgeX, badgeY, badgeW, badgeH);
+    ctx.strokeStyle = YELLOW;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(badgeX+1.5, badgeY+1.5, badgeW-3, badgeH-3);
+    ctx.textBaseline='alphabetic';
+    if(subLines.length){
+      ctx.fillStyle = YELLOW;
+      ctx.font = subFont;
+      let sy = badgeY+padY+lineH-10;
+      subLines.forEach(l=>{ ctx.fillText(l, W/2, sy); sy += lineH; });
+    }
+    if(subLines.length && fmtSel){
+      // linea di separazione
+      ctx.fillStyle = 'rgba(255,222,0,0.45)';
+      ctx.fillRect(badgeX + padX, badgeY + topH + seGap1, badgeW - padX*2, 2);
+    }
+    if(fmtSel){
+      const st = badgeY + seTop;
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#E4DCF2';
+      ctx.font = '700 24px ' + FONT;
+      ctx.fillText(seLabel, W/2, st + seLabelH/2 + 1);
+      ctx.fillStyle = YELLOW;
+      ctx.font = seFmtFont;
+      ctx.fillText(seFmt, W/2, st + seLabelH + seGap3 + seFmtH/2 + 2);
+      ctx.textBaseline = 'alphabetic';
+    }
+    y = badgeY+badgeH+54;
+  }
 
   ctx.fillStyle = YELLOW;
   ctx.font = '800 32px -apple-system, Arial, sans-serif';
@@ -395,7 +434,7 @@ function render(){
   // disegna su una tela alta, poi ritaglia sull'ultima riga di testo
   if(cv.height !== MAXH) cv.height = MAXH;
   const endY = drawPoster();
-  const finalH = Math.round(endY + BOTTOM_PAD);
+  const finalH = Math.round(endY + (boxOn() ? BOTTOM_PAD : BOTTOM_PAD_PLAIN));
   const tmp = document.createElement('canvas');
   tmp.width = W; tmp.height = finalH;
   tmp.getContext('2d').drawImage(cv, 0, 0);
