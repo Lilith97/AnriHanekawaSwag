@@ -278,6 +278,19 @@ function ssSalva(nome, dati){
             <textarea id="premiTitle" rows="2" placeholder="es. PREMI IN PALIO"></textarea>
             <p class="hint">Se è lungo va a capo da solo; con Invio scegli tu dove spezzarlo. Lascia vuoto per toglierlo.</p>
           </div>
+          <div class="field">
+            <label class="txt" for="premiGiocatori">A fianco del titolo</label>
+            <select id="premiGiocatori" autocomplete="off">
+              <option value="">Nessuno</option>
+              <option value="Al raggiungimento dei 16 giocatori o più">Al raggiungimento dei 16 giocatori o più</option>
+              <option value="Al raggiungimento dei 32 giocatori o più">Al raggiungimento dei 32 giocatori o più</option>
+              <option value="Al raggiungimento dei 48 giocatori o più">Al raggiungimento dei 48 giocatori o più</option>
+              <option value="Al raggiungimento dei 64 giocatori o più">Al raggiungimento dei 64 giocatori o più</option>
+              <option value="Al raggiungimento dei 96 giocatori o più">Al raggiungimento dei 96 giocatori o più</option>
+              <option value="Al raggiungimento dei 128 giocatori o più">Al raggiungimento dei 128 giocatori o più</option>
+            </select>
+            <p class="hint">Facoltativo: il testo scelto compare accanto al titolo, con lo stesso carattere e colore. Se non c'è posto, va subito sotto.</p>
+          </div>
         </fieldset>
 
         <fieldset>
@@ -1090,6 +1103,7 @@ const mk = (label, hl) => ({ id: nextId++, label: label, name: '', detail: '', p
 const state = {
   title: 'PREMI IN PALIO',
   note:  '',
+  giocatori: '',
   items: [ mk('1° POSTO', true), mk('2° POSTO'), mk('3° POSTO'), mk('4° POSTO'), mk('SWISS KING') ]
 };
 
@@ -1194,16 +1208,79 @@ function cardText(it, sp, maxW){
   return { parts: parts, h: h };
 }
 
+/* ---------- testo a fianco del titolo ----------
+   Stesso carattere e stesso colore del titolo (800, giallo), ma piu' piccolo: sta accanto al blocco del titolo
+   (titolo e testo centrati insieme); se accanto non c'e' posto, va subito sotto il titolo. */
+const SIDE_GAP = 40;                                 // spazio tra il titolo e il testo
+const SIDE_CAP = 0.72;                               // altezza delle maiuscole rispetto al corpo
+const sideFont = s => '800 ' + s + 'px ' + FONT;
+function widthOf(txt, s){ g.font = sideFont(s); return g.measureText(txt).width; }
+// due righe, divise dove la riga piu' lunga viene piu' corta
+function splitTwo(text, s){
+  const words = text.split(' ');
+  let best = null;
+  for(let k = 1; k < words.length; k++){
+    const a = words.slice(0, k).join(' '), b = words.slice(k).join(' ');
+    const w = Math.max(widthOf(a, s), widthOf(b, s));
+    if(!best || w < best.w) best = { lines: [a, b], w: w };
+  }
+  return best;
+}
+// dal corpo piu' grande al piu' piccolo: prima una riga (se sta con corpo almeno oneMin), poi due righe
+function fitSide(text, maxW, maxS, minS, oneMin){
+  for(let s = maxS; s >= oneMin; s -= 2){
+    const w = widthOf(text, s);
+    if(w <= maxW) return { size: s, lines: [text], w: w, lh: Math.round(s * 1.2) };
+  }
+  for(let s = maxS; s >= minS; s -= 2){
+    const t = splitTwo(text, s);
+    if(t && t.w <= maxW) return { size: s, lines: t.lines, w: t.w, lh: Math.round(s * 1.2) };
+  }
+  return null;
+}
+
 function computeLayout(){
   g.textBaseline = 'alphabetic';
-  const L = { title: null, rule: 0, rows: [], note: null, end: 0 };
+  const L = { title: null, rule: 0, ruleX: W / 2, rows: [], note: null, side: null, end: 0 };
   let y = LOGO_CY + LOGO_R;                         // fondo del logo
-  const tb = fitBlock(state.title.toUpperCase(), 800, 72, 34, W - 80, 3, 1.14);
+  let tb = fitBlock(state.title.toUpperCase(), 800, 72, 34, W - 80, 3, 1.14);
+  const stext = state.giocatori.toUpperCase();
+  let sd = null;
+  if(stext){
+    if(tb){
+      g.font = tb.font;
+      const tw = Math.max.apply(null, tb.lines.map(ln => g.measureText(ln).width));
+      const room = (W - 80) - tw - SIDE_GAP;
+      sd = room >= 200 ? fitSide(stext, room, 34, 24, 30) : null;
+      if(sd){ sd.mode = 'beside'; sd.tw = tw; }
+      else { sd = fitSide(stext, W - 120, 36, 26, 28); if(sd) sd.mode = 'below'; }
+    } else {
+      tb = fitBlock(stext, 800, 56, 28, W - 80, 3, 1.14);   // senza titolo, il testo fa da titolo
+    }
+  }
   if(tb){
-    y += 30 + Math.round(tb.size * 0.95);           // prima riga del titolo
-    L.title = { b: tb, y: y };
-    y += (tb.lines.length - 1) * tb.lh;             // ultima riga
-    y += 36; L.rule = y; y += 6;                    // filetto sotto il titolo
+    let t0 = y + 30 + Math.round(tb.size * 0.95);   // prima riga del titolo
+    let t1 = t0 + (tb.lines.length - 1) * tb.lh;    // ultima riga
+    let rule = t1 + 36, tx = W / 2;                 // filetto sotto il titolo
+    if(sd && sd.mode === 'beside'){
+      const x0 = Math.round((W - (sd.tw + SIDE_GAP + sd.w)) / 2);
+      tx = x0 + Math.round(sd.tw / 2);
+      const capT = Math.round(tb.size * SIDE_CAP), capS = Math.round(sd.size * SIDE_CAP);
+      const h = capS + (sd.lines.length - 1) * sd.lh;
+      let sy = Math.round(((t0 - capT) + t1) / 2 - h / 2 + capS);   // al centro dell'altezza del titolo
+      const dy = Math.max(0, (LOGO_CY + LOGO_R + 20) - (sy - capS));
+      t0 += dy; t1 += dy; sy += dy; rule += dy;
+      L.side = { lines: sd.lines, font: sideFont(sd.size), x: x0 + sd.tw + SIDE_GAP, y: sy, lh: sd.lh, align: 'left' };
+      rule = Math.max(rule, sy + (sd.lines.length - 1) * sd.lh + 24);
+    } else if(sd){
+      const capS = Math.round(sd.size * SIDE_CAP);
+      const sy = t1 + 22 + capS;                    // sotto il titolo
+      L.side = { lines: sd.lines, font: sideFont(sd.size), x: W / 2, y: sy, lh: sd.lh, align: 'center' };
+      rule = sy + (sd.lines.length - 1) * sd.lh + 30;
+    }
+    L.title = { b: tb, y: t0, x: tx };
+    L.rule = rule; L.ruleX = tx;
+    y = rule + 6;
   }
   y += 48;
 
@@ -1336,8 +1413,13 @@ function draw(L){
   g.beginPath(); g.arc(lcx, LOGO_CY, LOGO_R, 0, Math.PI * 2);
   g.lineWidth = 4; g.strokeStyle = 'rgba(245,245,247,0.85)'; g.stroke();
 
-  if(L.title) drawBlock(L.title.b, W / 2, L.title.y, YELLOW);
-  if(L.rule){ g.fillStyle = YELLOW; g.fillRect(W / 2 - 70, L.rule, 140, 6); }
+  if(L.title) drawBlock(L.title.b, L.title.x, L.title.y, YELLOW);
+  if(L.side){
+    g.fillStyle = YELLOW; g.font = L.side.font; g.textAlign = L.side.align;
+    L.side.lines.forEach((ln, i) => g.fillText(ln, L.side.x, L.side.y + i * L.side.lh));
+    g.textAlign = 'center';
+  }
+  if(L.rule){ g.fillStyle = YELLOW; g.fillRect(L.ruleX - 70, L.rule, 140, 6); }
 
   g.textAlign = 'center';
   L.rows.forEach(row => row.cards.forEach(cd => drawPrizeCard(cd, row)));
@@ -1572,6 +1654,7 @@ $('premiAdd').addEventListener('click', () => {
 
 $('premiTitle').addEventListener('input', e => { state.title = e.target.value; grow(e.target); requestRender(); });
 $('premiNote').addEventListener('input', e => { state.note = e.target.value; grow(e.target); requestRender(); });
+$('premiGiocatori').addEventListener('change', e => { state.giocatori = e.target.value; requestRender(); });
 $('premiJump').addEventListener('click', () => {
   try{ $('premiPreview').scrollIntoView({ behavior: 'smooth', block: 'start' }); }catch(e){ $('premiPreview').scrollIntoView(); }
 });
@@ -1615,6 +1698,7 @@ $('premiTitle').maxLength = LIM.title;
 $('premiNote').maxLength = LIM.note;
 $('premiTitle').value = state.title;
 $('premiNote').value = state.note;
+$('premiGiocatori').value = state.giocatori;
 state.items.forEach(it => addItemRow(it));
 growAll();
 updateAddBtn();
