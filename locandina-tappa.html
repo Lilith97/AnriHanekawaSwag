@@ -89,8 +89,28 @@ function ssSalva(nome, dati){
   /* schermo grande: la locandina (ora anche più alta) si riduce per stare nella finestra, senza deformarsi */
   @media(min-width:860px){
     .preview-col .canvas-frame{border:none;border-radius:0;overflow:visible;}
-    #cv{width:auto;height:auto;max-width:100%;max-height:calc(100vh - 140px);margin:0 auto;outline:1px solid var(--border);outline-offset:-1px;border-radius:6px;}
+    #cv,#cvRegole{width:auto;height:auto;max-width:100%;max-height:calc(100vh - 140px);margin:0 auto;outline:1px solid var(--border);outline-offset:-1px;border-radius:6px;}
+    .jump{display:none !important;}
   }
+  /* locandina regole torneo custom (sezione sotto la tappa) */
+  .sec{margin:40px 0 0;padding-top:36px;border-top:1px solid var(--border);}
+  .sec-h{font-size:20px;margin:0 0 6px;letter-spacing:-0.01em;}
+  .sec-p{color:var(--muted);margin:0 0 16px;font-size:14px;max-width:60ch;line-height:1.5;}
+  .hint{margin:6px 0 0;font-size:12px;color:var(--muted);line-height:1.4;}
+  .hint.err{color:#ff8a8a;}
+  button.jump{display:inline-block;width:auto;background:transparent;color:var(--text);border:1px solid #3d3f4f;padding:9px 14px;font-size:13px;font-weight:600;margin:0 0 22px;touch-action:manipulation;}
+  .regole input[type=text],.regole select{font-size:16px;color-scheme:dark;}
+  .regole textarea{min-height:160px;}
+  .ex-items{display:flex;flex-direction:column;gap:10px;margin-bottom:12px;}
+  .ex-row{display:grid;grid-template-columns:54px minmax(0,1fr) 44px;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:10px;}
+  .ex-row .hint{grid-column:1 / -1;margin:0;}
+  .ex-row button{margin:0;}
+  .ex-row .ex-thumb{width:54px;height:46px;padding:0;display:block;border:2px solid var(--accent2);border-radius:2px;background:var(--accent);overflow:hidden;}
+  .ex-row .ex-thumb canvas{display:block;width:100%;height:100%;background:transparent;}
+  .ex-row .ex-cap{min-width:0;}
+  .ex-row .ex-del{width:44px;height:46px;padding:0;background:transparent;color:#ff8a8a;border:1px solid #5a3a40;border-radius:4px;font-size:24px;font-weight:400;line-height:1;}
+  .ex-add{background:transparent;color:var(--text);border:1px dashed #5a5c6e;margin-top:0;}
+  .ex-add[disabled]{opacity:.5;cursor:default;}
 </style>
 </head>
 <body>
@@ -167,6 +187,54 @@ function ssSalva(nome, dati){
       <button id="downloadBtn">Scarica locandina</button>
     </div>
   </div>
+  <section class="sec regole" id="secRegole" aria-labelledby="hRegole">
+    <h2 class="sec-h" id="hRegole">Locandina regole torneo custom</h2>
+    <p class="sec-p">Scrivi il titolo, scegli il formato, elenca le regole (una per riga) e aggiungi le immagini di esempio: scarica la locandina pronta da postare.</p>
+    <button type="button" class="jump" id="regoleJump">Vai all'anteprima ↓</button>
+    <div class="grid">
+      <div class="form-col">
+        <fieldset>
+          <legend>Titolo</legend>
+          <div class="field">
+            <label class="txt" for="regoleTitle">Titolo della locandina</label>
+            <input type="text" id="regoleTitle" maxlength="100" autocomplete="off" value="REGOLE TORNEO CUSTOM">
+            <p class="hint">Massimo 100 caratteri. Se lo lasci vuoto, il titolo non compare.</p>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Formato del torneo</legend>
+          <div class="field">
+            <label class="txt" for="regoleFormato">Formato</label>
+            <select id="regoleFormato" autocomplete="off"></select>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Regole</legend>
+          <div class="field">
+            <label class="txt" for="regoleTxt">Una regola per riga</label>
+            <textarea id="regoleTxt" rows="8" maxlength="3000" autocomplete="off" placeholder="es.&#10;Si gioca al meglio dei 3 round&#10;Ogni giocatore porta 3 bey diversi&#10;Vietato cambiare i pezzi durante il torneo"></textarea>
+            <p class="hint" id="regoleHint"></p>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Immagini di esempio</legend>
+          <div class="ex-items" id="regoleExItems"></div>
+          <button type="button" class="ex-add" id="regoleExAdd">+ Aggiungi immagine</button>
+          <div class="field" id="regoleExFitWrap" hidden>
+            <label class="txt" for="regoleExFit" style="margin-top:14px">Foto nel riquadro</label>
+            <select id="regoleExFit" autocomplete="off">
+              <option value="contain">Mostra la foto intera (nessun taglio)</option>
+              <option value="cover">Riempi il riquadro (taglia i bordi)</option>
+            </select>
+          </div>
+        </fieldset>
+      </div>
+      <div class="preview-col" id="regolePreview">
+        <div class="canvas-frame"><canvas id="cvRegole" width="1080" height="1000"></canvas></div>
+        <button type="button" id="regoleDownload">Scarica locandina</button>
+      </div>
+    </div>
+  </section>
 </div>
 <script>
 const cv = document.getElementById('cv');
@@ -882,6 +950,532 @@ document.getElementById('downloadBtn').addEventListener('click', ()=>{
     ssSalva(filename, blob);
   }, 'image/png');
 });
+</script>
+<script>
+(function(){
+'use strict';
+const cv = document.getElementById('cvRegole');
+const g = cv.getContext('2d');
+const W = cv.width;
+const BOTTOM_PAD = 68;
+
+const PURPLE = '#5D3888';
+const YELLOW = '#FFDE00';
+const LILAC  = '#E4DCF2';
+const WHITE  = '#F5F5F7';
+const FONT   = '-apple-system, Arial, sans-serif';
+
+const EX_MAX = 6;          // immagini di esempio
+const EX_PHOTO_MAX = 800;  // lato massimo (px) con cui si tiene ogni foto
+const $ = id => document.getElementById(id);
+
+/* ---------- formati: il riquadro «FORMATO …» (come nelle altre locandine) ---------- */
+const FORMATI = [
+  { v:'standard', label:'Torneo standard 3on3',     box:'FORMATO 3ON3',              file:'3on3' },
+  { v:'squadre',  label:'Torneo a squadre',         box:'FORMATO A SQUADRE',         file:'a_squadre' },
+  { v:'tagteam',  label:'Torneo tag team',          box:'FORMATO TAG TEAM',          file:'tag_team' },
+  { v:'cx',       label:'Torneo solo CX',           box:'FORMATO SOLO CX',           file:'solo_cx' },
+  { v:'ux',       label:'Torneo solo UX',           box:'FORMATO SOLO UX',           file:'solo_ux' },
+  { v:'bx',       label:'Torneo solo BX',           box:'FORMATO SOLO BX',           file:'solo_bx' },
+  { v:'bxuxcx',   label:'Torneo BX, UX, CX',        box:'FORMATO BX · UX · CX',      file:'bx_ux_cx' },
+  { v:'stock',    label:'Torneo solo Stock',        box:'FORMATO SOLO STOCK',        file:'solo_stock' },
+  { v:'blade',    label:'Torneo Blade a punteggio', box:'FORMATO BLADE A PUNTEGGIO', file:'blade_a_punteggio' },
+  { v:'pickban',  label:'Torneo 4 pick ban 1',      box:'FORMATO 4 PICK BAN 1',      file:'4_pick_ban_1' },
+  { v:'counter',  label:'Torneo Counter Battle',    box:'FORMATO COUNTER BATTLE',    file:'counter_battle' },
+  { v:'thematic', label:'Torneo Thematic Deck Battle', box:'FORMATO THEMATIC DECK BATTLE', file:'thematic_deck_battle' },
+  { v:'penalita', label:'Torneo con penalità',      box:'FORMATO CON PENALITÀ',      file:'con_penalita' },
+  { v:'randpick', label:'Torneo Random Pick',       box:'FORMATO RANDOM PICK',       file:'random_pick' },
+  { v:'randextr', label:'Torneo Random Extraction', box:'FORMATO RANDOM EXTRACTION', file:'random_extraction' },
+  { v:'nessuno',  label:'Nessun formato (senza riquadro)', box:'',                    file:'' }
+];
+const titleEl = $('regoleTitle');
+const formatoEl = $('regoleFormato');
+const rulesEl = $('regoleTxt');
+const rulesHintEl = $('regoleHint');
+const exItemsEl = $('regoleExItems');
+const exAddEl = $('regoleExAdd');
+const exFitWrapEl = $('regoleExFitWrap');
+const exFitEl = $('regoleExFit');
+FORMATI.forEach(f => {
+  const o = document.createElement('option');
+  o.value = f.v; o.textContent = f.label;
+  formatoEl.appendChild(o);
+});
+function fmtInfo(){ return FORMATI.find(f => f.v === state.formato) || FORMATI[0]; }
+
+// stato iniziale preso dalla pagina (il browser puo' ripristinare i campi dopo un ricaricamento)
+const state = { title: titleEl.value, formato: formatoEl.value, rules: rulesEl.value, exFit: exFitEl.value, items: [] };
+let exSeq = 0;
+
+/* ---------- testo ---------- */
+// se non entra, taglia con i puntini (usa il font gia' impostato su g)
+function clipText(text, maxW){
+  if(g.measureText(text).width <= maxW) return text;
+  const cs = Array.from(text);
+  let lo = 0, hi = cs.length;
+  while(lo < hi){
+    const mid = Math.ceil((lo + hi) / 2);
+    if(g.measureText(cs.slice(0, mid).join('').trimEnd() + '…').width <= maxW) lo = mid; else hi = mid - 1;
+  }
+  return cs.slice(0, Math.max(1, lo)).join('').trimEnd() + '…';
+}
+// va a capo per parole (e spezza le parole troppo lunghe)
+function wrapWords(text, maxW){
+  const words = text.split(/\s+/).filter(Boolean);
+  const lines = [];
+  let cur = '';
+  words.forEach(w => {
+    const t = cur ? cur + ' ' + w : w;
+    if(g.measureText(t).width <= maxW){ cur = t; return; }
+    if(cur){ lines.push(cur); cur = ''; }
+    if(g.measureText(w).width <= maxW){ cur = w; return; }
+    let part = '';
+    Array.from(w).forEach(ch => {
+      if(part && g.measureText(part + ch).width > maxW){ lines.push(part); part = ch; }
+      else part += ch;
+    });
+    cur = part;
+  });
+  if(cur) lines.push(cur);
+  return lines;
+}
+// titolo su 1..maxLines righe: prima il corpo piu' grande con cui sta in maxLines, in ultimo corpo minimo con i puntini
+function fitBlock(text, weight, size, min, maxW, maxLines, lhk){
+  const t = String(text || '').replace(/\s+/g, ' ').trim();
+  if(!t) return null;
+  const F = s => weight + ' ' + s + 'px ' + FONT;
+  const done = (s, lines) => ({ font: F(s), size: s, lines: lines, lh: Math.round(s * (lhk || 1.2)) });
+  for(let s = size; s >= min; s -= 2){
+    g.font = F(s);
+    const lines = wrapWords(t, maxW);
+    if(lines.length <= maxLines) return done(s, lines);
+  }
+  g.font = F(min);
+  let lines = wrapWords(t, maxW);
+  if(lines.length > maxLines){
+    const head = lines.slice(0, maxLines - 1);
+    lines = head.concat(clipText(lines.slice(maxLines - 1).join(' '), maxW));
+  }
+  return done(min, lines);
+}
+// imposta g.font riducendo il corpo finche' il testo sta nella larghezza massima
+function fitFont(text, weight, size, min, maxW){
+  let s = size;
+  g.font = weight + ' ' + s + 'px ' + FONT;
+  while(g.measureText(text).width > maxW && s > min){
+    s -= 2;
+    g.font = weight + ' ' + s + 'px ' + FONT;
+  }
+  return g.font;
+}
+// regole: una per riga; i simboli di elenco o la numerazione scritti a mano si tolgono (il pallino lo mette la locandina)
+function ruleList(){
+  return String(state.rules || '').split(/\r?\n/)
+    .map(s => s.replace(/\s+/g, ' ').trim().replace(/^(?:[•·▪●‣◦]\s*|[-–—*]+(?:\s+|$)|\d{1,2}[.)](?:\s+|$))/, '').trim())
+    .filter(Boolean)
+    .map(s => s.charAt(0).toUpperCase() + s.slice(1));
+}
+function usableItems(){ return state.items.filter(it => it.photo); }
+function capText(it){ return it.cap.replace(/\s+/g, ' ').trim().toUpperCase(); }
+// didascalia sotto la foto: al massimo 2 righe (si va a capo sugli spazi); null se con questo corpo non ci sta
+function wrapCap(t, maxW){
+  if(!t) return [];
+  const words = t.split(' ');
+  let l1 = '', i = 0;
+  while(i < words.length){
+    const test = l1 ? l1 + ' ' + words[i] : words[i];
+    if(l1 && g.measureText(test).width > maxW) break;
+    l1 = test; i++;
+  }
+  const l2 = words.slice(i).join(' ');
+  if(g.measureText(l1).width > maxW) return null;
+  if(!l2) return [l1];
+  return g.measureText(l2).width <= maxW ? [l1, l2] : null;
+}
+function ellipsize(t, maxW){
+  if(g.measureText(t).width <= maxW) return t;
+  while(t.length > 1 && g.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+  return t.trimEnd() + '…';
+}
+
+/* ---------- misure della locandina ---------- */
+const LOGO_R = 90, LOGO_CY = 130;
+
+function layoutRules(rules, top){
+  const BOX_MAX = W - 80, PAD_X = 44, PAD_T = 30, PAD_B = 38, BUL = 46, LABEL_H = 30, LABEL_GAP = 22;
+  const textMax = BOX_MAX - 2 * PAD_X - BUL;
+  // il corpo scende con il numero di righe, cosi' anche un elenco lungo sta bene
+  const steps = [[40, 9], [36, 13], [32, 18], [30, 24], [28, 1e9]];
+  let size = 28, wrapped = null;
+  for(let i = 0; i < steps.length; i++){
+    g.font = '600 ' + steps[i][0] + 'px ' + FONT;
+    const w = rules.map(t => wrapWords(t, textMax));
+    const total = w.reduce((a, l) => a + l.length, 0);
+    if(total <= steps[i][1]){ size = steps[i][0]; wrapped = w; break; }
+  }
+  const lh = Math.round(size * 1.3), gap = Math.round(size * 0.55);
+  g.font = '600 ' + size + 'px ' + FONT;
+  let maxLine = 0;
+  wrapped.forEach(ls => ls.forEach(l => { maxLine = Math.max(maxLine, g.measureText(l).width); }));
+  const bw = Math.min(BOX_MAX, Math.max(Math.ceil(maxLine) + BUL + 2 * PAD_X, 560));
+  const items = [];
+  let yy = PAD_T + LABEL_H + LABEL_GAP;
+  wrapped.forEach((ls, i) => {
+    if(i) yy += gap;
+    items.push({ lines: ls, y: yy });
+    yy += ls.length * lh;
+  });
+  return { x: Math.round((W - bw) / 2), y: top, w: bw, h: yy + PAD_B, size: size, lh: lh, items: items,
+           padX: PAD_X, padT: PAD_T, labelH: LABEL_H, bul: BUL };
+}
+
+function layoutExamples(items, top){
+  const n = items.length;
+  const cols = n === 1 ? 1 : n === 2 ? 2 : n === 3 ? 3 : n === 4 ? 2 : 3;
+  const margin = 20, gap = 20, inner = W - margin * 2, DIV = 3;
+  const cardW = cols === 1 ? 660 : Math.floor((inner - gap * (cols - 1)) / cols);
+  const caps = items.map(capText);
+  const maxW = cardW - 32;
+  let size = cols === 1 ? 40 : cols === 2 ? 36 : 30, lines;
+  for(;;){
+    g.font = '700 ' + size + 'px ' + FONT;
+    lines = caps.map(t => wrapCap(t, maxW));
+    if(lines.every(Boolean) || size <= 16) break;
+    size -= 2;
+  }
+  g.font = '700 ' + size + 'px ' + FONT;
+  lines = lines.map((l, i) => l || [ellipsize(caps[i], maxW)]);
+  const lh = Math.round(size * 1.22);
+  const capLines = Math.max.apply(null, lines.map(l => l.length));
+  const capH = capLines ? 12 + capLines * lh + 14 : 0;
+  const cardH = cardW + (capH ? DIV + capH : 0);
+  const rows = Math.ceil(n / cols);
+  const headBase = top + 40, cardsTop = top + 80;
+  const cards = items.map((it, i) => {
+    const r = Math.floor(i / cols), col = i % cols;
+    const inRow = r === rows - 1 ? n - r * cols : cols;
+    return { it: it, lines: lines[i],
+             x: Math.round((W - (inRow * cardW + (inRow - 1) * gap)) / 2 + col * (cardW + gap)),
+             y: cardsTop + r * (cardH + gap) };
+  });
+  return { headBase: headBase, cards: cards, cardW: cardW, cardH: cardH, capH: capH, size: size, lh: lh, div: DIV,
+           end: cardsTop + rows * cardH + (rows - 1) * gap };
+}
+
+function computeLayout(){
+  g.textBaseline = 'alphabetic';
+  const L = { title: null, rule: 0, fmt: null, rules: null, ex: null, end: 0 };
+  let y = LOGO_CY + LOGO_R;                               // fondo del logo
+  const tb = fitBlock(state.title.toUpperCase(), 800, 72, 34, W - 80, 3, 1.14);
+  if(tb){
+    y += 30 + Math.round(tb.size * 0.95);                 // prima riga del titolo
+    L.title = { b: tb, y: y };
+    y += (tb.lines.length - 1) * tb.lh;                   // ultima riga
+    y += 36; L.rule = y; y += 6;                          // filetto sotto il titolo
+    y += 48;
+  } else {
+    y += 44;
+  }
+  const F = fmtInfo();
+  if(F.box){
+    const font = fitFont(F.box, 800, 34, 22, W - 160 - 88);
+    const bw = Math.ceil(g.measureText(F.box).width) + 88, bh = 68;
+    L.fmt = { text: F.box, font: font, x: Math.round((W - bw) / 2), y: y, w: bw, h: bh };
+    y += bh;
+  }
+  const rules = ruleList();
+  if(rules.length){
+    if(L.fmt) y += 40;
+    L.rules = layoutRules(rules, y);
+    y += L.rules.h;
+  }
+  const items = usableItems();
+  if(items.length){
+    if(L.fmt || L.rules) y += 52;
+    L.ex = layoutExamples(items, y);
+    y = L.ex.end;
+  }
+  L.end = y;
+  return L;
+}
+
+/* ---------- foto ---------- */
+// disegna riducendo a meta' finche' serve: le foto grandi non vengono a scalini (Safari)
+function drawSmooth(c, img, sx, sy, sw, sh, dx, dy, dw, dh){
+  let src = img;
+  while(sw / dw > 2 && sh / dh > 2){
+    const t = document.createElement('canvas');
+    t.width = Math.max(1, Math.round(sw / 2));
+    t.height = Math.max(1, Math.round(sh / 2));
+    t.getContext('2d').drawImage(src, sx, sy, sw, sh, 0, 0, t.width, t.height);
+    src = t; sx = 0; sy = 0; sw = t.width; sh = t.height;
+  }
+  c.drawImage(src, sx, sy, sw, sh, dx, dy, dw, dh);
+}
+// foto nel riquadro: di base intera (nessun taglio, un po' di margine dalla cornice);
+// «Riempi» la ingrandisce fino a coprire il riquadro e ne taglia i bordi
+function paintPhoto(c, ph, fit, x, y, w, h){
+  c.save();
+  c.beginPath(); c.rect(x, y, w, h); c.clip();
+  if(fit === 'cover'){
+    const k = Math.max(w / ph.width, h / ph.height);
+    const sw = w / k, sh = h / k;
+    drawSmooth(c, ph, (ph.width - sw) / 2, (ph.height - sh) / 2, sw, sh, x, y, w, h);
+  } else {
+    const pad = Math.round(Math.min(w, h) * 0.03);
+    const k = Math.min((w - 2 * pad) / ph.width, (h - 2 * pad) / ph.height);
+    const dw = ph.width * k, dh = ph.height * k;
+    drawSmooth(c, ph, 0, 0, ph.width, ph.height, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  }
+  c.restore();
+}
+// segnaposto: cornice con sole e monti (miniatura senza foto)
+function drawPicGlyph(c, cx, cy, s, color, lw){
+  c.save();
+  c.strokeStyle = color; c.lineWidth = lw; c.lineJoin = 'round'; c.lineCap = 'round';
+  const w = s, h = s * 0.74, x = cx - w / 2, y = cy - h / 2;
+  c.strokeRect(x, y, w, h);
+  c.beginPath(); c.arc(x + w * 0.27, y + h * 0.31, h * 0.11, 0, Math.PI * 2); c.stroke();
+  c.beginPath();
+  c.moveTo(x, y + h * 0.88); c.lineTo(x + w * 0.36, y + h * 0.54); c.lineTo(x + w * 0.58, y + h * 0.74);
+  c.lineTo(x + w * 0.74, y + h * 0.58); c.lineTo(x + w, y + h * 0.86);
+  c.stroke();
+  c.restore();
+}
+function drawExThumb(it){
+  const c = it.thumb;
+  if(!c) return;
+  const t = c.getContext('2d'), w = c.width, h = c.height;
+  t.fillStyle = PURPLE;
+  t.fillRect(0, 0, w, h);
+  if(it.photo){ paintPhoto(t, it.photo, state.exFit, 0, 0, w, h); return; }
+  drawPicGlyph(t, w * 0.46, h / 2, h * 0.62, YELLOW, 4);
+  const bx = w - 21, by = h - 21;
+  t.fillStyle = YELLOW;
+  t.beginPath(); t.arc(bx, by, 15, 0, Math.PI * 2); t.fill();
+  t.strokeStyle = '#0B0C10'; t.lineWidth = 4; t.lineCap = 'round';
+  t.beginPath(); t.moveTo(bx - 7, by); t.lineTo(bx + 7, by); t.moveTo(bx, by - 7); t.lineTo(bx, by + 7); t.stroke();
+}
+// legge la foto scelta e la tiene ridotta in una tela (l'orientamento EXIF lo applica il browser)
+function readPhoto(file, done, say){
+  if(file.type && file.type.indexOf('image/') !== 0){ say('Il file scelto non è un\'immagine.', true); return; }
+  say('Carico la foto…', false);
+  const reader = new FileReader();
+  reader.onerror = () => say('Non riesco a leggere la foto. Riprova.', true);
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const w0 = img.naturalWidth, h0 = img.naturalHeight;
+      if(!w0 || !h0){ say('Foto non valida. Prova con un\'altra.', true); return; }
+      const k = Math.min(1, EX_PHOTO_MAX / Math.max(w0, h0));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w0 * k));
+      c.height = Math.max(1, Math.round(h0 * k));
+      const t = c.getContext('2d');
+      t.imageSmoothingQuality = 'high';
+      drawSmooth(t, img, 0, 0, w0, h0, 0, 0, c.width, c.height);
+      say('', false);
+      done(c);
+    };
+    img.onerror = () => say('Non riesco ad aprire questa foto. Prova con una JPG o PNG.', true);
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+/* ---------- disegno ---------- */
+// il logo e' quello del primo script (logoImg): qui basta sapere quando e' pronto
+let logoReady = !!(logoImg.complete && logoImg.naturalWidth);
+logoImg.addEventListener('load', () => { logoReady = true; requestRender(); });
+logoImg.addEventListener('error', () => { requestRender(); });
+
+function draw(L){
+  g.fillStyle = PURPLE;
+  g.fillRect(0, 0, W, cv.height);
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = 'high';
+  g.textAlign = 'center';
+  g.textBaseline = 'alphabetic';
+
+  // logo
+  const lcx = W / 2;
+  if(logoReady){
+    g.save();
+    g.beginPath(); g.arc(lcx, LOGO_CY, LOGO_R, 0, Math.PI * 2); g.clip();
+    g.drawImage(logoImg, lcx - LOGO_R, LOGO_CY - LOGO_R, LOGO_R * 2, LOGO_R * 2);
+    g.restore();
+  }
+  g.beginPath(); g.arc(lcx, LOGO_CY, LOGO_R, 0, Math.PI * 2);
+  g.lineWidth = 4; g.strokeStyle = 'rgba(245,245,247,0.85)'; g.stroke();
+
+  // titolo
+  if(L.title){
+    g.font = L.title.b.font; g.fillStyle = YELLOW;
+    L.title.b.lines.forEach((ln, i) => g.fillText(ln, W / 2, L.title.y + i * L.title.b.lh));
+  }
+  if(L.rule){ g.fillStyle = YELLOW; g.fillRect(W / 2 - 70, L.rule, 140, 6); }
+
+  // riquadro del formato
+  if(L.fmt){
+    const f = L.fmt;
+    g.fillStyle = PURPLE;
+    g.fillRect(f.x, f.y, f.w, f.h);
+    g.strokeStyle = YELLOW; g.lineWidth = 3;
+    g.strokeRect(f.x + 1.5, f.y + 1.5, f.w - 3, f.h - 3);
+    g.fillStyle = YELLOW; g.font = f.font; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(f.text, W / 2, f.y + f.h / 2 + 2);
+    g.textBaseline = 'alphabetic';
+  }
+
+  // regole: elenco puntato dentro un riquadro
+  if(L.rules){
+    const R = L.rules;
+    g.fillStyle = PURPLE;
+    g.fillRect(R.x, R.y, R.w, R.h);
+    g.strokeStyle = YELLOW; g.lineWidth = 3;
+    g.strokeRect(R.x + 1.5, R.y + 1.5, R.w - 3, R.h - 3);
+    g.textBaseline = 'middle';
+    g.textAlign = 'center';
+    g.fillStyle = YELLOW; g.font = '700 26px ' + FONT;
+    g.fillText('REGOLE', R.x + R.w / 2, R.y + R.padT + R.labelH / 2 + 1);
+    g.textAlign = 'left';
+    const br = Math.max(5, Math.round(R.size * 0.17));
+    R.items.forEach(it => {
+      g.fillStyle = YELLOW;
+      g.beginPath(); g.arc(R.x + R.padX + br + 2, R.y + it.y + R.lh / 2, br, 0, Math.PI * 2); g.fill();
+      g.fillStyle = WHITE; g.font = '600 ' + R.size + 'px ' + FONT;
+      it.lines.forEach((ln, k) => g.fillText(ln, R.x + R.padX + R.bul, R.y + it.y + k * R.lh + R.lh / 2 + 1));
+    });
+    g.textAlign = 'center';
+    g.textBaseline = 'alphabetic';
+  }
+
+  // immagini di esempio: schede con foto quadrata, filo giallo e didascalia
+  if(L.ex){
+    const E = L.ex;
+    g.fillStyle = YELLOW; g.font = '800 46px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
+    g.fillText('ESEMPI', W / 2, E.headBase);
+    E.cards.forEach(c => {
+      g.fillStyle = PURPLE;
+      g.fillRect(c.x, c.y, E.cardW, E.cardH);
+      paintPhoto(g, c.it.photo, state.exFit, c.x, c.y, E.cardW, E.cardW);
+      if(E.capH){
+        g.fillStyle = YELLOW;
+        g.fillRect(c.x, c.y + E.cardW, E.cardW, E.div);
+        g.fillStyle = WHITE;
+        g.font = '700 ' + E.size + 'px ' + FONT;
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        const ty = c.y + E.cardW + E.div + (E.capH - c.lines.length * E.lh) / 2;
+        c.lines.forEach((ln, k) => g.fillText(ln, c.x + E.cardW / 2, ty + k * E.lh + E.lh / 2 + 1));
+        g.textBaseline = 'alphabetic';
+      }
+      g.strokeStyle = YELLOW; g.lineWidth = 3;
+      g.strokeRect(c.x + 1.5, c.y + 1.5, E.cardW - 3, E.cardH - 3);
+    });
+  }
+}
+
+/* formato Instagram 4:5: si usano igFrame / igNote / igShow del primo script */
+
+function render(){
+  const L = computeLayout();                    // prima si misura...
+  const H = Math.max(300, Math.round(L.end + BOTTOM_PAD));
+  if(cv.height !== H) cv.height = H;            // ...poi si ridimensiona (azzera la tela) e si disegna
+  draw(L);
+  igShow(cv);
+}
+let rq = 0;
+function requestRender(){
+  if(rq) return;
+  const run = () => { rq = 0; render(); };
+  rq = window.requestAnimationFrame ? window.requestAnimationFrame(run) : setTimeout(run, 16);
+}
+
+/* ---------- modulo ---------- */
+function syncRulesHint(){
+  const n = ruleList().length;
+  rulesHintEl.textContent = n
+    ? n + (n === 1 ? ' regola' : ' regole') + ' sulla locandina, in elenco puntato (' + rulesEl.value.length + '/3000 caratteri).'
+    : 'Una regola per riga: sulla locandina diventa un elenco puntato (massimo 3000 caratteri).';
+}
+function syncExUi(){
+  exFitWrapEl.hidden = state.items.length === 0;
+  const full = state.items.length >= EX_MAX;
+  exAddEl.disabled = full;
+  exAddEl.textContent = full ? 'Massimo ' + EX_MAX + ' immagini' : '+ Aggiungi immagine';
+}
+function addExRow(it){
+  const row = document.createElement('div');
+  row.className = 'ex-row';
+  row.innerHTML =
+    '<button type="button" class="ex-thumb" aria-label="Scegli l\'immagine di esempio"><canvas width="108" height="92" aria-hidden="true"></canvas></button>' +
+    '<input type="text" class="ex-cap" maxlength="40" autocomplete="off" placeholder="Didascalia (facoltativa)" aria-label="Didascalia dell\'immagine">' +
+    '<button type="button" class="ex-del" aria-label="Rimuovi l\'immagine">×</button>' +
+    '<input type="file" accept="image/*" hidden>' +
+    '<p class="hint" hidden></p>';
+  const thumb = row.querySelector('.ex-thumb');
+  const capEl = row.querySelector('.ex-cap');
+  const del = row.querySelector('.ex-del');
+  const file = row.querySelector('input[type=file]');
+  const msg = row.querySelector('.hint');
+  const say = (m, err) => { msg.textContent = m || ''; msg.hidden = !m; msg.classList.toggle('err', !!err); };
+  it.thumb = thumb.querySelector('canvas');
+  capEl.value = it.cap;
+  capEl.addEventListener('input', () => { it.cap = capEl.value; requestRender(); });
+  thumb.addEventListener('click', () => file.click());
+  file.addEventListener('change', () => {
+    const f = file.files && file.files[0];
+    if(!f) return;
+    readPhoto(f, c => { it.photo = c; drawExThumb(it); requestRender(); }, say);
+    try{ file.value = ''; }catch(e){}
+  });
+  del.addEventListener('click', () => {
+    state.items = state.items.filter(x => x !== it);
+    row.remove();
+    syncExUi();
+    requestRender();
+  });
+  exItemsEl.appendChild(row);
+  drawExThumb(it);
+  return row;
+}
+
+titleEl.addEventListener('input', () => { state.title = titleEl.value; requestRender(); });
+formatoEl.addEventListener('change', () => { state.formato = formatoEl.value; requestRender(); });
+rulesEl.addEventListener('input', () => { state.rules = rulesEl.value; syncRulesHint(); requestRender(); });
+exFitEl.addEventListener('change', () => { state.exFit = exFitEl.value; state.items.forEach(drawExThumb); requestRender(); });
+exAddEl.addEventListener('click', () => {
+  if(state.items.length >= EX_MAX) return;
+  const it = { id: ++exSeq, cap: '', photo: null, thumb: null };
+  state.items.push(it);
+  const row = addExRow(it);
+  syncExUi();
+  try{ row.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }catch(e){}
+});
+
+/* ---------- scarico ---------- */
+function outName(){
+  const F = fmtInfo();
+  return 'regole_torneo_custom' + (F.file ? '_' + F.file : '') + '.png';
+}
+$('regoleDownload').addEventListener('click', () => {
+  render();                                     // quello che si scarica e' sempre l'ultima versione
+  const filename = outName();
+  cv.toBlob(async (blob) => {
+    if(!blob) return;
+    ssSalva(filename, blob);
+  }, 'image/png');
+});
+
+$('regoleJump').addEventListener('click', () => {
+  const el = $('regolePreview');
+  try{ el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }catch(e){ el.scrollIntoView(); }
+});
+
+syncRulesHint();
+syncExUi();
+render();
+})();
 </script>
 </body>
 </html>

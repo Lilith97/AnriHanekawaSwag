@@ -289,7 +289,7 @@ function ssSalva(nome, dati){
               <option value="Al raggiungimento dei 96 giocatori o più">Al raggiungimento dei 96 giocatori o più</option>
               <option value="Al raggiungimento dei 128 giocatori o più">Al raggiungimento dei 128 giocatori o più</option>
             </select>
-            <p class="hint">Facoltativo: il testo scelto compare accanto al titolo, con lo stesso carattere e colore. Se non c'è posto, va subito sotto.</p>
+            <p class="hint">Facoltativo: il testo scelto compare accanto al titolo, con lo stesso carattere, colore e dimensione (per farli stare insieme anche il titolo si rimpicciolisce). Se non c'è posto, va subito sotto.</p>
           </div>
         </fieldset>
 
@@ -1209,32 +1209,66 @@ function cardText(it, sp, maxW){
 }
 
 /* ---------- testo a fianco del titolo ----------
-   Stesso carattere e stesso colore del titolo (800, giallo), ma piu' piccolo: sta accanto al blocco del titolo
-   (titolo e testo centrati insieme); se accanto non c'e' posto, va subito sotto il titolo. */
+   Stesso carattere, colore e dimensione del titolo (800, giallo). Titolo e testo si rimpiccioliscono insieme, dal corpo del titolo
+   in giu', fino a stare uno accanto all'altro (centrati insieme); se anche cosi' non c'e' posto, il testo va subito sotto il titolo. */
 const SIDE_GAP = 40;                                 // spazio tra il titolo e il testo
 const SIDE_CAP = 0.72;                               // altezza delle maiuscole rispetto al corpo
+const SIDE_MIN = 36;                                 // corpo minimo per stare accanto al titolo
+const SIDE_BELOW_MIN = 28;                           // corpo minimo quando il testo va sotto il titolo
+const SIDE_LINES = 3;                                // righe al massimo
 const sideFont = s => '800 ' + s + 'px ' + FONT;
 function widthOf(txt, s){ g.font = sideFont(s); return g.measureText(txt).width; }
-// due righe, divise dove la riga piu' lunga viene piu' corta
-function splitTwo(text, s){
-  const words = text.split(' ');
+// il testo su n righe, andando a capo tra le parole: la riga piu' lunga la piu' corta possibile (a pari lunghezza, righe simili)
+function splitN(text, s, n){
+  const raw = text.split(' ').filter(Boolean);
+  const words = [];                                  // un numero o una lettera sola non restano a fine riga: vanno con la parola dopo
+  raw.forEach((w, i) => {
+    if(i > 0 && (/^[0-9]+$/.test(raw[i - 1]) || /^[A-ZÀ-Ý]$/.test(raw[i - 1]))) words[words.length - 1] += ' ' + w;
+    else words.push(w);
+  });
+  const m = words.length;
+  if(n < 1 || n > m) return null;
+  const memo = {};
+  const wd = (i, j) => { const k = i + ',' + j; return memo[k] !== undefined ? memo[k] : (memo[k] = widthOf(words.slice(i, j).join(' '), s)); };
   let best = null;
-  for(let k = 1; k < words.length; k++){
-    const a = words.slice(0, k).join(' '), b = words.slice(k).join(' ');
-    const w = Math.max(widthOf(a, s), widthOf(b, s));
-    if(!best || w < best.w) best = { lines: [a, b], w: w };
-  }
-  return best;
+  const walk = (i, cuts) => {
+    if(cuts.length === n - 1){
+      const bounds = [0].concat(cuts, [m]);
+      const ws = [];
+      for(let k = 0; k < n; k++) ws.push(wd(bounds[k], bounds[k + 1]));
+      const mx = Math.max.apply(null, ws);
+      const rag = ws.reduce((a, w) => a + (mx - w) * (mx - w), 0);
+      if(!best || mx < best.mx - 0.5 || (Math.abs(mx - best.mx) <= 0.5 && rag < best.rag)){
+        best = { mx: mx, rag: rag, bounds: bounds };
+      }
+      return;
+    }
+    for(let j = i + 1; j <= m - (n - 1 - cuts.length); j++) walk(j, cuts.concat(j));
+  };
+  walk(0, []);
+  const lines = [];
+  for(let k = 0; k < n; k++) lines.push(words.slice(best.bounds[k], best.bounds[k + 1]).join(' '));
+  return { lines: lines, w: best.mx };
 }
-// dal corpo piu' grande al piu' piccolo: prima una riga (se sta con corpo almeno oneMin), poi due righe
-function fitSide(text, maxW, maxS, minS, oneMin){
-  for(let s = maxS; s >= oneMin; s -= 2){
-    const w = widthOf(text, s);
-    if(w <= maxW) return { size: s, lines: [text], w: w, lh: Math.round(s * 1.2) };
+// accanto al titolo: dal corpo del titolo in giu', il primo corpo con cui titolo e testo stanno nella stessa riga di locandina
+function fitBeside(tb, text, availW){
+  for(let s = tb.size; s >= SIDE_MIN; s -= 2){
+    const tw = Math.max.apply(null, tb.lines.map(ln => widthOf(ln, s)));
+    const room = availW - tw - SIDE_GAP;
+    for(let n = 1; n <= SIDE_LINES; n++){
+      const t = splitN(text, s, n);
+      if(t && t.w <= room) return { mode: 'beside', size: s, lines: t.lines, w: t.w, lh: Math.round(s * 1.2), tw: tw };
+    }
   }
-  for(let s = maxS; s >= minS; s -= 2){
-    const t = splitTwo(text, s);
-    if(t && t.w <= maxW) return { size: s, lines: t.lines, w: t.w, lh: Math.round(s * 1.2) };
+  return null;
+}
+// sotto il titolo: stesso corpo del titolo (o piu' piccolo, se il testo non ci sta)
+function fitBelow(tb, text, availW){
+  for(let s = tb.size; s >= SIDE_BELOW_MIN; s -= 2){
+    for(let n = 1; n <= SIDE_LINES; n++){
+      const t = splitN(text, s, n);
+      if(t && t.w <= availW) return { mode: 'below', size: s, lines: t.lines, w: t.w, lh: Math.round(s * 1.2) };
+    }
   }
   return null;
 }
@@ -1248,30 +1282,28 @@ function computeLayout(){
   let sd = null;
   if(stext){
     if(tb){
-      g.font = tb.font;
-      const tw = Math.max.apply(null, tb.lines.map(ln => g.measureText(ln).width));
-      const room = (W - 80) - tw - SIDE_GAP;
-      sd = room >= 200 ? fitSide(stext, room, 34, 24, 30) : null;
-      if(sd){ sd.mode = 'beside'; sd.tw = tw; }
-      else { sd = fitSide(stext, W - 120, 36, 26, 28); if(sd) sd.mode = 'below'; }
+      sd = fitBeside(tb, stext, W - 80) || fitBelow(tb, stext, W - 120);
+      if(sd && sd.size < tb.size){                       // titolo e testo hanno sempre la stessa dimensione
+        tb = { font: sideFont(sd.size), size: sd.size, lines: tb.lines, lh: Math.round(sd.size * 1.14) };
+      }
     } else {
-      tb = fitBlock(stext, 800, 56, 28, W - 80, 3, 1.14);   // senza titolo, il testo fa da titolo
+      tb = fitBlock(stext, 800, 72, 34, W - 80, 3, 1.14);   // senza titolo, il testo fa da titolo
     }
   }
   if(tb){
     let t0 = y + 30 + Math.round(tb.size * 0.95);   // prima riga del titolo
     let t1 = t0 + (tb.lines.length - 1) * tb.lh;    // ultima riga
-    let rule = t1 + 36, tx = W / 2;                 // filetto sotto il titolo
+    let rule = t1 + 36, tx = W / 2, hdrEnd = 0;     // filetto sotto il titolo
     if(sd && sd.mode === 'beside'){
       const x0 = Math.round((W - (sd.tw + SIDE_GAP + sd.w)) / 2);
       tx = x0 + Math.round(sd.tw / 2);
       const capT = Math.round(tb.size * SIDE_CAP), capS = Math.round(sd.size * SIDE_CAP);
       const h = capS + (sd.lines.length - 1) * sd.lh;
       let sy = Math.round(((t0 - capT) + t1) / 2 - h / 2 + capS);   // al centro dell'altezza del titolo
-      const dy = Math.max(0, (LOGO_CY + LOGO_R + 20) - (sy - capS));
+      const dy = Math.max(0, (LOGO_CY + LOGO_R + 28) - (sy - capS));
       t0 += dy; t1 += dy; sy += dy; rule += dy;
       L.side = { lines: sd.lines, font: sideFont(sd.size), x: x0 + sd.tw + SIDE_GAP, y: sy, lh: sd.lh, align: 'left' };
-      rule = Math.max(rule, sy + (sd.lines.length - 1) * sd.lh + 24);
+      hdrEnd = Math.max(rule + 6, sy + (sd.lines.length - 1) * sd.lh + 14);
     } else if(sd){
       const capS = Math.round(sd.size * SIDE_CAP);
       const sy = t1 + 22 + capS;                    // sotto il titolo
@@ -1280,7 +1312,7 @@ function computeLayout(){
     }
     L.title = { b: tb, y: t0, x: tx };
     L.rule = rule; L.ruleX = tx;
-    y = rule + 6;
+    y = Math.max(rule + 6, hdrEnd);
   }
   y += 48;
 

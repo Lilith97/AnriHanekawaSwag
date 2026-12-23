@@ -81,9 +81,8 @@ function ssSalva(nome, dati){
     <div class="form-col">
       <fieldset>
         <legend>Tappa di lega</legend>
-        <label class="opt-chk"><input type="checkbox" id="legaA" autocomplete="off"><span>Più tappa di lega al raggiungimento di 8 o più giocatori</span></label>
-        <label class="opt-chk"><input type="checkbox" id="legaB" autocomplete="off"><span>Più tappa di lega al raggiungimento di 8 o più giocatori, se interessati</span></label>
-        <p class="hint">Le due scelte si escludono: la seconda è la prima con «se interessati» in più. Senza nessuna spunta (e senza side event) la locandina non ha il riquadro.</p>
+        <label class="opt-chk"><input type="checkbox" id="lega" autocomplete="off"><span>Più tappa di lega al raggiungimento di 8 o più giocatori, se interessati</span></label>
+        <p class="hint">Senza la spunta (e senza side event) la locandina non ha il riquadro.</p>
       </fieldset>
       <fieldset>
         <legend>Side event</legend>
@@ -206,19 +205,15 @@ function fmtInfo(){
   return f.v === 'nessuno' ? null : f;
 }
 
-// tappa di lega: due caselle che si escludono (la seconda è la prima più «se interessati»)
-const legaAEl = document.getElementById('legaA');
-const legaBEl = document.getElementById('legaB');
-const LEGA_A = 'PIÙ TORNEO TAPPA DI LEGA AL RAGGIUNGIMENTO DI 8 O PIÙ GIOCATORI';
-const LEGA_B = LEGA_A + ', SE INTERESSATI';
-if(legaAEl.checked && legaBEl.checked) legaAEl.checked = false;   // il browser può ripristinare i campi dopo un ricaricamento
-function legaText(){ return state.legaB ? LEGA_B : (state.legaA ? LEGA_A : ''); }
+// tappa di lega: una casella («se interessati»)
+const legaEl = document.getElementById('lega');
+const LEGA_TXT = 'PIÙ TORNEO TAPPA DI LEGA AL RAGGIUNGIMENTO DI 8 O PIÙ GIOCATORI, SE INTERESSATI';
+function legaText(){ return state.lega ? LEGA_TXT : ''; }
 // il riquadro c'è solo se serve: riga della tappa di lega e/o side event
 function boxOn(){ return !!(legaText() || fmtInfo()); }
 
-const state = { formato: formatoEl.value, legaA: legaAEl.checked, legaB: legaBEl.checked, data: dataEl.value, da: daEl.value, a: aEl.value };
-legaAEl.addEventListener('change', () => { if(legaAEl.checked) legaBEl.checked = false; state.legaA = legaAEl.checked; state.legaB = legaBEl.checked; render(); });
-legaBEl.addEventListener('change', () => { if(legaBEl.checked) legaAEl.checked = false; state.legaA = legaAEl.checked; state.legaB = legaBEl.checked; render(); });
+const state = { formato: formatoEl.value, lega: legaEl.checked, data: dataEl.value, da: daEl.value, a: aEl.value };
+legaEl.addEventListener('change', () => { state.lega = legaEl.checked; render(); });
 bindField(formatoEl, 'formato');
 bindField(dataEl, 'data');
 bindField(daEl, 'da');
@@ -289,7 +284,7 @@ function drawPoster(){
     y += boxOn() ? 56 : 70;
   }
 
-  // riquadro: riga della tappa di lega (se è spuntata una casella) e/o side event (se è scelto un formato)
+  // riquadro: riga della tappa di lega (se è spuntata la casella) e/o side event (se è scelto un formato)
   const subText = legaText();
   const fmtSel = fmtInfo();
   if(subText || fmtSel){
