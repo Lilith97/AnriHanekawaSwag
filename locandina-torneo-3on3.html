@@ -289,7 +289,7 @@ function ssSalva(nome, dati){
               <option value="Al raggiungimento dei 96 giocatori o più">Al raggiungimento dei 96 giocatori o più</option>
               <option value="Al raggiungimento dei 128 giocatori o più">Al raggiungimento dei 128 giocatori o più</option>
             </select>
-            <p class="hint">Facoltativo: il testo scelto compare accanto al titolo, con lo stesso carattere, colore e dimensione (per farli stare insieme anche il titolo si rimpicciolisce). Se non c'è posto, va subito sotto.</p>
+            <p class="hint">Facoltativo: il testo scelto compare accanto al titolo, allineato alla sua prima riga, con lo stesso carattere, colore e dimensione (per farli stare insieme anche il titolo si rimpicciolisce). Se non c'è posto, va subito sotto.</p>
           </div>
         </fieldset>
 
@@ -1210,7 +1210,8 @@ function cardText(it, sp, maxW){
 
 /* ---------- testo a fianco del titolo ----------
    Stesso carattere, colore e dimensione del titolo (800, giallo). Titolo e testo si rimpiccioliscono insieme, dal corpo del titolo
-   in giu', fino a stare uno accanto all'altro (centrati insieme); se anche cosi' non c'e' posto, il testo va subito sotto il titolo. */
+   in giu', fino a stare uno accanto all'altro (centrati insieme, con la prima riga del testo sulla stessa linea di base del titolo e lo stesso
+   interlinea); se anche cosi' non c'e' posto, il testo va subito sotto il titolo. */
 const SIDE_GAP = 40;                                 // spazio tra il titolo e il testo
 const SIDE_CAP = 0.72;                               // altezza delle maiuscole rispetto al corpo
 const SIDE_MIN = 36;                                 // corpo minimo per stare accanto al titolo
@@ -1257,7 +1258,7 @@ function fitBeside(tb, text, availW){
     const room = availW - tw - SIDE_GAP;
     for(let n = 1; n <= SIDE_LINES; n++){
       const t = splitN(text, s, n);
-      if(t && t.w <= room) return { mode: 'beside', size: s, lines: t.lines, w: t.w, lh: Math.round(s * 1.2), tw: tw };
+      if(t && t.w <= room) return { mode: 'beside', size: s, lines: t.lines, w: t.w, lh: Math.round(s * 1.14), tw: tw };
     }
   }
   return null;
@@ -1297,13 +1298,10 @@ function computeLayout(){
     if(sd && sd.mode === 'beside'){
       const x0 = Math.round((W - (sd.tw + SIDE_GAP + sd.w)) / 2);
       tx = x0 + Math.round(sd.tw / 2);
-      const capT = Math.round(tb.size * SIDE_CAP), capS = Math.round(sd.size * SIDE_CAP);
-      const h = capS + (sd.lines.length - 1) * sd.lh;
-      let sy = Math.round(((t0 - capT) + t1) / 2 - h / 2 + capS);   // al centro dell'altezza del titolo
-      const dy = Math.max(0, (LOGO_CY + LOGO_R + 28) - (sy - capS));
-      t0 += dy; t1 += dy; sy += dy; rule += dy;
-      L.side = { lines: sd.lines, font: sideFont(sd.size), x: x0 + sd.tw + SIDE_GAP, y: sy, lh: sd.lh, align: 'left' };
-      hdrEnd = Math.max(rule + 6, sy + (sd.lines.length - 1) * sd.lh + 14);
+      // allineato al titolo: la prima riga del testo sta sulla stessa linea di base della prima riga del titolo, con lo stesso interlinea
+      // (le righe si corrispondono una a una); le altre righe del testo proseguono sotto
+      L.side = { lines: sd.lines, font: sideFont(sd.size), x: x0 + sd.tw + SIDE_GAP, y: t0, lh: tb.lh, align: 'left' };
+      hdrEnd = Math.max(rule + 6, t0 + (sd.lines.length - 1) * tb.lh + 14);
     } else if(sd){
       const capS = Math.round(sd.size * SIDE_CAP);
       const sy = t1 + 22 + capS;                    // sotto il titolo
