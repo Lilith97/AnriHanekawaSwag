@@ -289,7 +289,7 @@ function ssSalva(nome, dati){
               <option value="Al raggiungimento dei 96 giocatori o più">Al raggiungimento dei 96 giocatori o più</option>
               <option value="Al raggiungimento dei 128 giocatori o più">Al raggiungimento dei 128 giocatori o più</option>
             </select>
-            <p class="hint">Facoltativo: il testo scelto compare accanto al titolo, allineato alla sua prima riga, con lo stesso carattere, colore e dimensione (per farli stare insieme anche il titolo si rimpicciolisce). Se non c'è posto, va subito sotto.</p>
+            <p class="hint">Facoltativo: il testo scelto si unisce al titolo e forma con lui un'unica scritta, con lo stesso carattere, colore e dimensione; va a capo e si rimpicciolisce da sola, se serve.</p>
           </div>
         </fieldset>
 
@@ -1208,25 +1208,28 @@ function cardText(it, sp, maxW){
   return { parts: parts, h: h };
 }
 
-/* ---------- testo a fianco del titolo ----------
-   Stesso carattere, colore e dimensione del titolo (800, giallo). Titolo e testo si rimpiccioliscono insieme, dal corpo del titolo
-   in giu', fino a stare uno accanto all'altro (centrati insieme, con la prima riga del testo sulla stessa linea di base del titolo e lo stesso
-   interlinea); se anche cosi' non c'e' posto, il testo va subito sotto il titolo. */
-const SIDE_GAP = 40;                                 // spazio tra il titolo e il testo
-const SIDE_CAP = 0.72;                               // altezza delle maiuscole rispetto al corpo
-const SIDE_MIN = 36;                                 // corpo minimo per stare accanto al titolo
-const SIDE_BELOW_MIN = 28;                           // corpo minimo quando il testo va sotto il titolo
-const SIDE_LINES = 3;                                // righe al massimo
+/* ---------- testo del menu' unito al titolo ----------
+   Titolo e testo scelto formano un'unica scritta: il testo prosegue il titolo dopo uno spazio, come una frase sola
+   («PREMI IN PALIO AL RAGGIUNGIMENTO DEI 16 GIOCATORI O PIÙ»), con lo stesso carattere, colore e dimensione. La scritta e' centrata e va a capo
+   da sola, a righe bilanciate; il corpo e' il piu' grande possibile (non oltre quello del titolo), con al massimo una riga in piu' di quelle
+   del solo titolo. Le righe che il titolo ha scritto a mano (Invio) restano separate: il testo si aggiunge all'ultima. */
+const UNI_MIN = 34;                                  // corpo minimo (come il titolo)
+const UNI_MAXL = 6;                                  // righe al massimo, al corpo minimo
 const sideFont = s => '800 ' + s + 'px ' + FONT;
 function widthOf(txt, s){ g.font = sideFont(s); return g.measureText(txt).width; }
-// il testo su n righe, andando a capo tra le parole: la riga piu' lunga la piu' corta possibile (a pari lunghezza, righe simili)
-function splitN(text, s, n){
+// le parole del testo; un numero o una lettera sola non restano a fine riga: vanno con la parola dopo
+function textUnits(text){
   const raw = text.split(' ').filter(Boolean);
-  const words = [];                                  // un numero o una lettera sola non restano a fine riga: vanno con la parola dopo
+  const words = [];
   raw.forEach((w, i) => {
     if(i > 0 && (/^[0-9]+$/.test(raw[i - 1]) || /^[A-ZÀ-Ý]$/.test(raw[i - 1]))) words[words.length - 1] += ' ' + w;
     else words.push(w);
   });
+  return words;
+}
+// il testo su n righe, andando a capo tra le parole: la riga piu' lunga la piu' corta possibile (a pari lunghezza, righe simili)
+function splitN(text, s, n){
+  const words = textUnits(text);
   const m = words.length;
   if(n < 1 || n > m) return null;
   const memo = {};
@@ -1251,66 +1254,64 @@ function splitN(text, s, n){
   for(let k = 0; k < n; k++) lines.push(words.slice(best.bounds[k], best.bounds[k + 1]).join(' '));
   return { lines: lines, w: best.mx };
 }
-// accanto al titolo: dal corpo del titolo in giu', il primo corpo con cui titolo e testo stanno nella stessa riga di locandina
-function fitBeside(tb, text, availW){
-  for(let s = tb.size; s >= SIDE_MIN; s -= 2){
-    const tw = Math.max.apply(null, tb.lines.map(ln => widthOf(ln, s)));
-    const room = availW - tw - SIDE_GAP;
-    for(let n = 1; n <= SIDE_LINES; n++){
-      const t = splitN(text, s, n);
-      if(t && t.w <= room) return { mode: 'beside', size: s, lines: t.lines, w: t.w, lh: Math.round(s * 1.14), tw: tw };
-    }
-  }
-  return null;
+// quante righe servono al corpo s, andando a capo tra le parole
+function unitRows(text, s, maxW){
+  g.font = sideFont(s);
+  let rows = 0, cur = '';
+  textUnits(text).forEach(u => {
+    const t = cur ? cur + ' ' + u : u;
+    if(!cur || g.measureText(t).width <= maxW) cur = t; else { rows++; cur = u; }
+  });
+  return cur ? rows + 1 : rows;
 }
-// sotto il titolo: stesso corpo del titolo (o piu' piccolo, se il testo non ci sta)
-function fitBelow(tb, text, availW){
-  for(let s = tb.size; s >= SIDE_BELOW_MIN; s -= 2){
-    for(let n = 1; n <= SIDE_LINES; n++){
-      const t = splitN(text, s, n);
-      if(t && t.w <= availW) return { mode: 'below', size: s, lines: t.lines, w: t.w, lh: Math.round(s * 1.2) };
+// titolo + testo scelto = una sola scritta: dal corpo del titolo in giu', il primo corpo con cui sta nelle righe consentite
+function fitUnited(title, text, maxSize){
+  const maxW = W - 80;
+  const paras = String(title || '').split(/\r?\n/).map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  if(!paras.length || !text) return null;
+  while(paras.length > 3) paras.splice(2, 2, paras[2] + ' ' + paras[3]);   // come il titolo da solo: al massimo 3 righe scritte a mano
+  const last = paras.length - 1;
+  const tail = paras[last] + ' ' + text;               // ultima riga scritta a mano + testo scelto
+  const done = (s, lines) => ({ font: sideFont(s), size: s, lines: lines, lh: Math.round(s * 1.14) });
+  const heads = s => { g.font = sideFont(s); const hd = []; paras.slice(0, last).forEach(p => wrapWords(p, maxW).forEach(l => hd.push(l))); return hd; };
+  let top = Math.min(72, maxSize || 72); top -= top % 2;                 // mai piu' grande del titolo da solo
+  for(let s = top; s >= UNI_MIN; s -= 2){
+    const head = heads(s);
+    const own = head.length + wrapWords(paras[last], maxW).length;     // righe del solo titolo, a questo corpo
+    const room = Math.max(2, own + 1) - head.length;                   // righe per l'ultima riga scritta + testo
+    for(let n = unitRows(tail, s, maxW); n <= room; n++){
+      const t = splitN(tail, s, n);
+      if(t && t.w <= maxW) return done(s, head.concat(t.lines));
     }
   }
-  return null;
+  // corpo minimo: anche piu' righe, coi puntini in fondo solo se non basta
+  const head = heads(UNI_MIN);
+  for(let n = unitRows(tail, UNI_MIN, maxW); head.length + n <= UNI_MAXL; n++){
+    const t = splitN(tail, UNI_MIN, n);
+    if(t && t.w <= maxW) return done(UNI_MIN, head.concat(t.lines));
+  }
+  g.font = sideFont(UNI_MIN);
+  let lines = head.concat(wrapWords(tail, maxW));
+  if(lines.length > UNI_MAXL) lines = lines.slice(0, UNI_MAXL - 1).concat(clipText(lines.slice(UNI_MAXL - 1).join(' '), maxW));
+  return done(UNI_MIN, lines);
 }
 
 function computeLayout(){
   g.textBaseline = 'alphabetic';
-  const L = { title: null, rule: 0, ruleX: W / 2, rows: [], note: null, side: null, end: 0 };
+  const L = { title: null, rule: 0, ruleX: W / 2, rows: [], note: null, end: 0 };
   let y = LOGO_CY + LOGO_R;                         // fondo del logo
   let tb = fitBlock(state.title.toUpperCase(), 800, 72, 34, W - 80, 3, 1.14);
   const stext = state.giocatori.toUpperCase();
-  let sd = null;
   if(stext){
-    if(tb){
-      sd = fitBeside(tb, stext, W - 80) || fitBelow(tb, stext, W - 120);
-      if(sd && sd.size < tb.size){                       // titolo e testo hanno sempre la stessa dimensione
-        tb = { font: sideFont(sd.size), size: sd.size, lines: tb.lines, lh: Math.round(sd.size * 1.14) };
-      }
-    } else {
-      tb = fitBlock(stext, 800, 72, 34, W - 80, 3, 1.14);   // senza titolo, il testo fa da titolo
-    }
+    if(tb) tb = fitUnited(state.title.toUpperCase(), stext, tb.size) || tb;      // titolo e testo scelto: un'unica scritta
+    else tb = fitBlock(stext, 800, 72, 34, W - 80, 3, 1.14);            // senza titolo, il testo fa da titolo
   }
   if(tb){
-    let t0 = y + 30 + Math.round(tb.size * 0.95);   // prima riga del titolo
-    let t1 = t0 + (tb.lines.length - 1) * tb.lh;    // ultima riga
-    let rule = t1 + 36, tx = W / 2, hdrEnd = 0;     // filetto sotto il titolo
-    if(sd && sd.mode === 'beside'){
-      const x0 = Math.round((W - (sd.tw + SIDE_GAP + sd.w)) / 2);
-      tx = x0 + Math.round(sd.tw / 2);
-      // allineato al titolo: la prima riga del testo sta sulla stessa linea di base della prima riga del titolo, con lo stesso interlinea
-      // (le righe si corrispondono una a una); le altre righe del testo proseguono sotto
-      L.side = { lines: sd.lines, font: sideFont(sd.size), x: x0 + sd.tw + SIDE_GAP, y: t0, lh: tb.lh, align: 'left' };
-      hdrEnd = Math.max(rule + 6, t0 + (sd.lines.length - 1) * tb.lh + 14);
-    } else if(sd){
-      const capS = Math.round(sd.size * SIDE_CAP);
-      const sy = t1 + 22 + capS;                    // sotto il titolo
-      L.side = { lines: sd.lines, font: sideFont(sd.size), x: W / 2, y: sy, lh: sd.lh, align: 'center' };
-      rule = sy + (sd.lines.length - 1) * sd.lh + 30;
-    }
-    L.title = { b: tb, y: t0, x: tx };
-    L.rule = rule; L.ruleX = tx;
-    y = Math.max(rule + 6, hdrEnd);
+    const t0 = y + 30 + Math.round(tb.size * 0.95);   // prima riga
+    const t1 = t0 + (tb.lines.length - 1) * tb.lh;    // ultima riga
+    L.title = { b: tb, y: t0, x: W / 2 };
+    L.rule = t1 + 36; L.ruleX = W / 2;                // filetto centrato sotto la scritta
+    y = L.rule + 6;
   }
   y += 48;
 
@@ -1444,11 +1445,6 @@ function draw(L){
   g.lineWidth = 4; g.strokeStyle = 'rgba(245,245,247,0.85)'; g.stroke();
 
   if(L.title) drawBlock(L.title.b, L.title.x, L.title.y, YELLOW);
-  if(L.side){
-    g.fillStyle = YELLOW; g.font = L.side.font; g.textAlign = L.side.align;
-    L.side.lines.forEach((ln, i) => g.fillText(ln, L.side.x, L.side.y + i * L.side.lh));
-    g.textAlign = 'center';
-  }
   if(L.rule){ g.fillStyle = YELLOW; g.fillRect(L.ruleX - 70, L.rule, 140, 6); }
 
   g.textAlign = 'center';
