@@ -1,6 +1,6 @@
 // Saint Shields — Strumenti: funzionamento offline.
 // Se aggiungi o togli file dal sito, aggiorna l'elenco FILES e aumenta VERSION.
-const VERSION = 'v26';
+const VERSION = 'v27';
 const CACHE = 'saint-shields-' + VERSION;
 const FILES = [
   "./",
