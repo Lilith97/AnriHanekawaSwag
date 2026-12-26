@@ -1011,7 +1011,6 @@ function fmtInfo(){ return FORMATI.find(f => f.v === state.formato) || FORMATI[0
    Il testo resta modificabile. Se e' stato scritto o cambiato a mano, cambiando formato non lo si tocca
    (il pulsante «Rimetti le regole del formato» lo sostituisce). I formati senza testo pronto lasciano la casella libera. */
 const R_MAZZO   = "Si gioca con un mazzo (deck) di 3 bey a testa.";
-const R_PEZZI   = "Ogni bey è fatto da 3 pezzi (4 o più per i CX e i CX Infinity, 2 per gli UX Infinity).";
 const R_ORDINE  = "Prima di iniziare si sceglie l'ordine dei bey, senza farlo vedere all'avversario.";
 const R_SFIDA   = "Si combatte in ordine: primo bey contro primo bey, poi secondo contro secondo e terzo contro terzo.";
 const R_VINCE   = "Vince chi arriva per primo a 4 punti.";
@@ -1019,9 +1018,9 @@ const R_MISCHIA = "Se dopo il terzo bey nessuno è arrivato a 4 punti, ognuno pu
 const R_RIPARTE = "Si riparte con il nuovo ordine, fino a quando qualcuno arriva ai punti per vincere.";
 const GIOCO = [R_ORDINE, R_SFIDA, R_VINCE, R_MISCHIA, R_RIPARTE];
 const REGOLE_FORMATO = {
-  standard: [R_MAZZO, R_PEZZI].concat(GIOCO),
+  standard: [R_MAZZO].concat(GIOCO),
   squadre:  ["Si gioca a squadre di 3 blader (giocatori), ognuno con un solo bey: i 3 bey della squadra formano il mazzo (deck).",
-             R_PEZZI, R_ORDINE, R_SFIDA, R_VINCE,
+             R_ORDINE, R_SFIDA, R_VINCE,
              "Se dopo il terzo bey nessuno è arrivato a 4 punti, ogni squadra può decidere di rimischiare il proprio mazzo (reshuffle).",
              R_RIPARTE],
   tagteam:  ["Si gioca in squadre da 2 blader: ogni squadra ha un mazzo (deck) in comune di 6 bey, 3 per giocatore.",
@@ -1033,17 +1032,15 @@ const REGOLE_FORMATO = {
              "Si decide chi parte per primo e con quale bey comincia.",
              "Lo stesso giocatore non può mai lanciare due volte di fila, nemmeno dopo un reshuffle (si rimischiano i bey).",
              "Il reshuffle riguarda solo l'ordine dei propri bey e chi lancia per primo tra Giocatore 1 e Giocatore 2."],
-  cx:       [R_MAZZO, "Nel mazzo ci possono essere solo bey CX o CX Infinity.", R_PEZZI].concat(GIOCO),
-  ux:       [R_MAZZO, "Nel mazzo ci possono essere solo bey UX o UX Infinity.", R_PEZZI].concat(GIOCO),
-  bx:       [R_MAZZO, "Nel mazzo ci possono essere solo bey BX o BX Infinity.", R_PEZZI].concat(GIOCO),
-  bxuxcx:   [R_MAZZO, "Il mazzo ha un solo bey per tipo: un CX (o CX Infinity), un BX (o BX Infinity) e un UX (o UX Infinity).", R_PEZZI].concat(GIOCO),
-  stock:    [R_MAZZO, "I bey devono essere come escono dalla scatola (stock), senza modifiche.", R_PEZZI].concat(GIOCO),
+  cx:       [R_MAZZO, "Nel mazzo ci possono essere solo bey CX o CX Infinity."].concat(GIOCO),
+  ux:       [R_MAZZO, "Nel mazzo ci possono essere solo bey UX o UX Infinity."].concat(GIOCO),
+  bx:       [R_MAZZO, "Nel mazzo ci possono essere solo bey BX o BX Infinity."].concat(GIOCO),
+  bxuxcx:   [R_MAZZO, "Il mazzo ha un solo bey per tipo: un CX (o CX Infinity), un BX (o BX Infinity) e un UX (o UX Infinity)."].concat(GIOCO),
+  stock:    [R_MAZZO, "I bey devono essere come escono dalla scatola (stock), senza modifiche."].concat(GIOCO),
   blade:    ["Si gioca con un mazzo (deck) di 3 bey a testa, costruito con la lista creata dal club.",
              "Nella lista ogni pezzo ha un punteggio da 0 a 8 punti.",
-             "Il mazzo non può superare i 10 punti in tutto.",
-             R_PEZZI].concat(GIOCO),
+             "Il mazzo non può superare i 10 punti in tutto."].concat(GIOCO),
   pickban:  ["Si gioca con un mazzo (deck) di 4 bey a testa.",
-             R_PEZZI,
              "Si tira a sorte: chi vince comincia la fase di ban (bandire vuol dire escludere un bey).",
              "Ognuno mostra il suo mazzo all'avversario.",
              "Chi ha vinto il sorteggio sceglie un bey dell'avversario da bandire: non si potrà usare per tutta questa partita.",
@@ -1059,8 +1056,8 @@ const REGOLE_FORMATO = {
              "Se si sceglie la contromossa, ognuno sceglie per il prossimo scontro un bey qualsiasi del suo mazzo.",
              "Prima sceglie chi ha vinto lo scontro precedente e mostra il suo bey all'avversario.",
              "Poi sceglie chi ha perso e mostra anche lui il suo bey."],
-  thematic: [R_MAZZO, "Il mazzo deve seguire un tema: per esempio i team dell'anime, gli animali, le figure mitologiche, eccetera.", R_PEZZI].concat(GIOCO),
-  penalita: [R_MAZZO, "A ogni tavolo viene assegnata una penalità, scelta a caso oppure decisa per questo evento.", R_PEZZI].concat(GIOCO)
+  thematic: [R_MAZZO, "Il mazzo deve seguire un tema: per esempio i team dell'anime, gli animali, le figure mitologiche, eccetera."].concat(GIOCO),
+  penalita: [R_MAZZO, "A ogni tavolo viene assegnata una penalità, scelta a caso oppure decisa per questo evento."].concat(GIOCO)
 };
 const autoEl = $('regoleAuto');
 const resetEl = $('regoleReset');
