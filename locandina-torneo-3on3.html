@@ -444,9 +444,9 @@ function bindField(el, key){
   el.addEventListener('change', f);
 }
 
-// formati del torneo: titolo sulla locandina, riquadro (solo per lo standard) e nome del file
+// formati del torneo: titolo sulla locandina e nome del file (nessun formato ha il riquadro «FORMATO …»: il formato e' gia' nel titolo)
 const FORMATI = [
-  { v:'standard', label:'Torneo standard 3on3',     head:'TORNEO STANDARD',          box:'FORMATO 3ON3', file:'3on3' },
+  { v:'standard', label:'Torneo standard 3on3',     head:'TORNEO STANDARD',          box:'', file:'3on3' },
   { v:'squadre',  label:'Torneo a squadre',         head:'TORNEO A SQUADRE',         box:'', file:'a_squadre' },
   { v:'tagteam',  label:'Torneo tag team',          head:'TORNEO TAG TEAM',          box:'', file:'tag_team' },
   { v:'cx',       label:'Torneo solo CX',           head:'TORNEO SOLO CX',           box:'', file:'solo_cx' },
@@ -923,7 +923,7 @@ function drawPoster(){
 
   let boxed = false;
   if(F.box){
-    // box formato (solo per il torneo standard: gli altri formati sono già nel titolo)
+    // riquadro del formato: facoltativo, oggi nessun formato lo usa (il formato e' gia' nel titolo)
     const fmt = F.box;
     ctx.font = `800 34px ${FONT}`;
     const bw = ctx.measureText(fmt).width + 88, bh = 68;
